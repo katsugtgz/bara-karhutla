@@ -1,3 +1,4 @@
+import './vendor-maplibre.css';
 import { useEffect, useRef, useState } from 'react';
 import { Map as MlMap, NavigationControl, Popup, setWorkerUrl, type GeoJSONSource, type LngLatLike, type MapLayerMouseEvent, type MapMouseEvent } from 'maplibre-gl';
 // MapLibre 6 locates its worker next to its own module, which breaks once bundled.
@@ -201,6 +202,7 @@ export interface RiskMapProps {
 export function RiskMap({ live, region, regionName, selected, flyToken, onSelectCell }: RiskMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
+  const [mapNotice, setMapNotice] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const refs = useRef<Refs>({ live, region, selected, onSelectCell });
   const darkRef = useRef(window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -218,7 +220,8 @@ export function RiskMap({ live, region, regionName, selected, flyToken, onSelect
     if (!container) return;
     const styleUrl = window.matchMedia('(prefers-color-scheme: dark)').matches ? DARK : POSITRON;
     const phoneMq = window.matchMedia('(pointer: coarse) and (max-width: 959px)');
-    const map = new MlMap({
+    let map: MlMap;
+    try { map = new MlMap({
       container,
       style: styleUrl,
       center: [113, -1.2],
@@ -228,7 +231,10 @@ export function RiskMap({ live, region, regionName, selected, flyToken, onSelect
       // On phones the map fills 62svh of a scrolling page: one finger must
       // scroll the page, two fingers move the map. Desktop keeps plain gestures.
       cooperativeGestures: phoneMq.matches,
-    });
+    }); } catch {
+      container.dataset.noWebgl = 'true';
+      return;
+    }
     mapRef.current = map;
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
 
@@ -252,7 +258,10 @@ export function RiskMap({ live, region, regionName, selected, flyToken, onSelect
         preferIndonesianLabels(map);
       }
     };
+    const onMapError = () => { if (!map.isStyleLoaded()) setMapNotice('Peta dasar belum dapat dimuat. Atlas tetap tersedia tanpa layanan peta eksternal.'); };
+    map.on('error', onMapError);
     const onLoad = () => {
+      setMapNotice(null);
       applySources(map, refs.current.live, refs.current.region, darkRef.current, refs.current.selected);
       preferIndonesianLabels(map);
       setReady(true);
@@ -293,6 +302,7 @@ export function RiskMap({ live, region, regionName, selected, flyToken, onSelect
       phoneMq.removeEventListener('change', onPhone);
       map.off('styledata', onStyleData);
       map.off('load', onLoad);
+      map.off('error', onMapError);
       map.off('click', 'cells-fill', onCellClick);
       map.off('click', onMapClick);
       map.off('mouseenter', 'cells-fill', onEnter);
@@ -356,11 +366,11 @@ export function RiskMap({ live, region, regionName, selected, flyToken, onSelect
   }, [flyToken]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div
+    <><div
       ref={containerRef}
       className="map-el"
       role="application"
       aria-label={`Peta risiko dan titik panas, ${regionName}`}
-    />
+    /><p className="map-notice webgl-notice" role="status">Peta detail memerlukan WebGL. Gunakan atlas untuk melihat risiko tanpa WebGL.</p>{mapNotice && <p className="map-notice" role="status">{mapNotice}</p>}</>
   );
 }

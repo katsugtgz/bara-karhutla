@@ -1,17 +1,24 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { Component, lazy, Suspense, type ReactNode, useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
 import { StrictMode } from 'react';
 import '@fontsource-variable/anybody/wdth.css';
 import '@fontsource-variable/atkinson-hyperlegible-next';
 import '../../styles/tokens.css';
 import '../../styles/base.css';
-import './vendor-maplibre.css';
+
 import './monitor.css';
 import { SiteHeader } from '../../components/SiteHeader';
 import { Sourced } from '../../components/Sourced';
 import { relativeId, formatWib } from '../../lib/time';
 import type { LiveData, RegionId, RegionsFile, SourceRecord } from '../../lib/types';
-import { RiskMap } from './RiskMap';
+import { FieldPlate } from './FieldPlate';
+import './atlas.css';
+const DetailedMap = lazy(() => import('./RiskMap').then(m => ({ default: m.RiskMap })));
+class MapBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  render() { return this.state.failed ? <p className="tile-alert" role="status">Peta detail tidak tersedia di perangkat ini. Kembali ke atlas untuk melihat risiko.</p> : this.props.children; }
+}
 
 const SKY_CLASS: Record<string, string> = {
   rendah: 'sky-1',
@@ -69,6 +76,7 @@ export function Pantau() {
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [regionId, setRegionId] = useState<RegionId>('kalteng');
+  const [mapOpen, setMapOpen] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [flyToken, setFlyToken] = useState(0);
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -194,8 +202,9 @@ export function Pantau() {
             missingSignals={missingSignals}
           />
 
-          <div className="map-wrap">
-            <RiskMap
+          <section className="plate-card" aria-label="Atlas risiko per wilayah">
+            <div className="map-wrap">
+            {mapOpen ? <MapBoundary><Suspense fallback={<p className="tile-alert">Memuat peta detail…</p>}><DetailedMap
               live={live}
               region={region}
               regionName={region?.name ?? 'Indonesia'}
@@ -203,7 +212,8 @@ export function Pantau() {
               flyToken={flyToken}
               onSelectCell={(id) => setSelected(id)}
             />
-            <details className="legend" key={wide ? 'wide' : 'narrow'} open={wide}>
+            </Suspense></MapBoundary> : live && region ? <FieldPlate region={region} live={live} selected={selected} /> : <p className="tile-alert">Menyiapkan atlas…</p>}
+            {mapOpen && <details className="legend" key={wide ? 'wide' : 'narrow'} open={wide}>
               <summary>Legenda</summary>
               <p className="legend-head">Risiko per sel 0,5°</p>
               {(['rendah', 'sedang', 'tinggi', 'sangat-tinggi'] as const).map((cls) => (
@@ -225,28 +235,15 @@ export function Pantau() {
                 <span className="swatch hot-old" />
                 <span>1–7 hari lalu</span>
               </div>
-            </details>
-          </div>
+            </details>}</div>
+            <div className="plate-footer"><span>{mapOpen ? 'Mode jelajah · Peta interaktif' : 'Mode atlas · Tanpa peta eksternal'}</span><button type="button" aria-pressed={mapOpen} onClick={() => setMapOpen(!mapOpen)}>{mapOpen ? '← Kembali ke atlas' : 'Jelajahi peta detail →'}</button></div>
+          </section>
 
           <section className="panel">
-            <section className="showcase" aria-label="Cuplikan Bara">
-              <h2>Cuplikan: dari orbit ke gambut</h2>
-              <video
-                className="showcase-video"
-                src={`${import.meta.env.BASE_URL}media/bara-showcase.mp4`}
-                controls
-                muted
-                loop
-                playsInline
-                preload="metadata"
-              />
-              <p className="showcase-caption">
-                15 detik: satelit memantau titik panas, lalu peta risiko dan sumber datanya. Tanpa suara.
-              </p>
-            </section>
-
+            <section className="atlas-block"><p className="eyebrow">02 / Observasi wilayah</p>
             <Signals summary={summary} firmsSource={firmsSource} omSource={omSource} />
 
+            </section><section className="atlas-block"><p className="eyebrow">03 / Prioritas pantauan</p>
             <h2>Sel paling berisiko</h2>
             {topCells.length === 0 ? (
               <p>Belum ada sel dengan skor. Data live mungkin belum termuat.</p>
@@ -274,6 +271,7 @@ export function Pantau() {
               </ol>
             )}
 
+            </section><section className="atlas-block"><p className="eyebrow">04 / Catatan sumber</p>
             <h2>Kesehatan data</h2>
             {live === null ? <p>Memuat…</p> : live.sources.map((s) => <HealthRow key={s.id} rec={s} />)}
 
@@ -281,6 +279,24 @@ export function Pantau() {
               Titik panas adalah deteksi panas satelit, bukan kebakaran yang terkonfirmasi, dan bukan bukti
               siapa penyebabnya.
             </p>
+            </section><div className="atlas-block"><p className="eyebrow">05 / Dokumentasi</p>
+            <section className="showcase" aria-label="Cuplikan Bara">
+              <h2>Cuplikan: dari orbit ke gambut</h2>
+              <video
+                className="showcase-video"
+                src={`${import.meta.env.BASE_URL}media/bara-showcase.mp4`}
+                controls
+                muted
+                loop
+                playsInline
+                preload="none"
+              />
+              <p className="showcase-caption">
+                15 detik: satelit memantau titik panas, lalu peta risiko dan sumber datanya. Tanpa suara.
+              </p>
+            </section>
+
+            </div>
           </section>
         </main>
       )}
@@ -397,9 +413,10 @@ function SkyHero({ regionsFile, regionId, onChooseRegion, live, summary, nowMs, 
       className={`hero sky-panel ${skyClass ?? 'sky-hatch'}`}
       style={{ '--sky': `var(--sky-${skyNum})` } as CSSProperties}
     >
+      <div className="atlas-mast"><span className="eyebrow">Bara / Atlas karhutla</span><span className="folio">01</span></div>
       <div className="region-row">
         <label className="region-label">
-          Wilayah{' '}
+          Wilayah pantauan{' '}
           <select
             className="region-select"
             value={regionId}
@@ -426,7 +443,7 @@ function SkyHero({ regionsFile, regionId, onChooseRegion, live, summary, nowMs, 
         </>
       ) : (
         <>
-          <h1 className="risk-sentence">Risiko kebakaran hari ini {CLASS_WORD[summary.cls ?? '']}.</h1>
+          <h1 className="risk-sentence"><small>Risiko kebakaran</small><span>{CLASS_WORD[summary.cls ?? '']}.</span></h1>
           <p className="risk-range">
             <Sourced
               value={`Rentang ${fmt.format(Math.round(summary.range![0]))}–${fmt.format(
@@ -437,6 +454,7 @@ function SkyHero({ regionsFile, regionId, onChooseRegion, live, summary, nowMs, 
           </p>
         </>
       )}
+      <p className="atlas-source">Satelit NASA FIRMS · Cuaca Open-Meteo</p>
       {live ? (
         <p className="risk-fetch">
           Data diambil {relativeId(live.generatedAt, nowMs)} ({formatWib(live.generatedAt)}).
@@ -447,6 +465,15 @@ function SkyHero({ regionsFile, regionId, onChooseRegion, live, summary, nowMs, 
           Data ini sudah lebih dari 6 jam. Pembaruan terjadwal mungkin gagal; cek Kesehatan data di bawah.
         </p>
       ) : null}
+      {regionsFile && <div className="locator">
+        <div aria-hidden="true" className="locator-image"><img width="160" height="61" src={import.meta.env.BASE_URL+'atlas/indonesia-mask.svg'} alt="" />{(() => {
+          const cells = regionsFile.regions.find(r => r.id === regionId)?.cells;
+          if (!cells?.length) return null;
+          const lon = cells.reduce((a,c) => a+c.center[0],0)/cells.length;
+          const lat = cells.reduce((a,c) => a+c.center[1],0)/cells.length;
+          return <i style={{left:2*(lon-94)+'%',top:100*(7-lat)/19+'%'}}/>;
+        })()}</div><div><span className="eyebrow">Indeks geografis</span><p>{regionsFile.regions.find(r=>r.id===regionId)?.name}<br/><span>Indonesia</span></p></div>
+      </div>}
     </section>
   );
 }
