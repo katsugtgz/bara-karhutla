@@ -1,309 +1,567 @@
 @layer pages {
+  .ops-shell {
+    --ops-bg: #f2f2e8;
+    --ops-panel: #fbfbf2;
+    --ops-inset: #e7eadc;
+    --ops-rule: #c4c8b9;
+    --ops-ink: #282b22;
+    --ops-secondary: #51584a;
+    --ops-accent: #334b35;
+    --ops-active: #fcfaf0;
+    min-block-size: 100svh;
+    background: var(--ops-bg);
+    color: var(--ops-ink);
+
+    @media (prefers-color-scheme: dark) {
+      --ops-bg: #191c16;
+      --ops-panel: #21261e;
+      --ops-inset: #282e26;
+      --ops-rule: #495246;
+      --ops-ink: #edeedf;
+      --ops-secondary: #b8c0b0;
+      --ops-accent: #becfb2;
+      --ops-active: #20261c;
+    }
+  }
+
+  .ops-shell .site-header {
+    min-block-size: 58px;
+    padding-inline: max(16px, calc((100% - 1374px) / 2));
+    background: var(--ops-panel);
+    border-color: var(--ops-rule);
+  }
+
+  .ops-shell .site-wordmark {
+    color: var(--ops-ink);
+    font-size: 1.6rem;
+    font-weight: 780;
+    letter-spacing: -.08em;
+  }
+
+  .ops-shell .site-nav a {
+    color: var(--ops-secondary);
+    font-size: .9rem;
+  }
+
+  .ops-shell .site-nav a[aria-current='page'] {
+    color: var(--ops-ink);
+    font-weight: 700;
+  }
+
   .monitor {
-    display: grid;
-    grid-template-columns: 400px 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-    grid-template-areas:
-      'hero map'
-      'panel map';
-    block-size: calc(100dvh - 49px); /* header 48px + 1px rule */
+    max-inline-size: 1440px;
+    margin-inline: auto;
+    padding: clamp(22px, 3.1vw, 48px) clamp(15px, 3vw, 36px) 44px;
   }
 
-  /* ---- sky panel (hero) ---- */
-  .hero {
-    grid-area: hero;
-    padding: 1rem 16px 1.25rem;
-    border-block-end: 1px solid var(--rule);
-  }
-
-  .region-row {
+  .ops-mast {
     display: flex;
-    align-items: baseline;
+    align-items: end;
     justify-content: space-between;
-    gap: 0.5rem 1rem;
-    flex-wrap: wrap; /* label + select stay on one line when there is room, wrap gracefully on narrow screens */
-    margin-block-end: 1rem;
+    gap: 16px 32px;
+    margin-block-end: 24px;
   }
 
-  .region-label {
-    font-size: 0.875rem;
-    color: var(--sky-ink, var(--ink));
-  }
-
-  .region-select {
-    border: 1px solid currentcolor;
-    background: transparent;
-    padding: 0.25rem 0.5rem;
+  .ops-tag {
+    color: var(--ops-secondary);
+    font-size: .79rem;
     font-weight: 700;
-    /* no max-inline-size: the longest name must never truncate to "Sumatera Sela…" */
+    letter-spacing: .02em;
   }
 
-  .risk-sentence {
-    font-family: var(--font-display);
-    font-size: clamp(2rem, 1.4rem + 2.2vw, 2.75rem);
-    font-variation-settings: 'wdth' 92;
+  .ops-index {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 1.4rem;
+    block-size: 1.4rem;
+    margin-inline-end: .38rem;
+    color: var(--ops-active);
+    background: var(--ops-accent);
+    font: 750 .8rem/1 var(--font-display);
+    border-radius: 3px;
+  }
+
+  .ops-mast h1 {
+    margin-block: .38rem .38rem;
+    font-size: clamp(2.65rem, 4.85vw, 4.8rem);
+    font-weight: 760;
+    letter-spacing: -.075em;
+    font-variation-settings: 'wdth' 93;
+    line-height: .99;
+    text-wrap: unset;
+  }
+
+  .ops-intro {
+    color: var(--ops-secondary);
+    font-size: clamp(.93rem, 1.15vw, 1.1rem);
+  }
+
+  .ops-snapshot {
+    flex: 0 0 auto;
+    min-inline-size: 225px;
+    padding-inline-start: 14px;
+    border-inline-start: 3px solid var(--ops-accent);
+    line-height: 1.38;
+  }
+
+  .ops-snapshot[data-stale='true'] {
+    border-color: #a46f3b;
+  }
+
+  .ops-snapshot .ops-tag,
+  .ops-snapshot time,
+  .ops-snapshot a {
+    display: block;
+    color: var(--ops-secondary);
+    font-size: .82rem;
+  }
+
+  .ops-snapshot-age {
+    display: flex;
+    align-items: center;
+    gap: .42rem;
+    margin-block: .22rem;
+    font-size: 1.03rem;
     font-weight: 700;
-    line-height: 1.05;
-    text-wrap: balance;
   }
 
-  /* Balanced, so a phone splits it into two even lines instead of leaving
-     "tinggi. ⓘ" alone on the second. */
-  .risk-range {
-    margin-block-start: 0.5rem;
-    font-size: 1.125rem;
-    text-wrap: balance;
+  .ops-status-dot {
+    inline-size: .53rem;
+    block-size: .53rem;
+    flex: none;
+    border: 1px solid currentColor;
+    border-radius: 50%;
   }
 
-  .risk-fetch {
-    margin-block-start: 0.75rem;
-    font-size: 0.875rem;
-    color: var(--sky-ink, var(--ink));
+  .ops-snapshot:not([data-stale]) .ops-status-dot {
+    color: var(--ops-accent);
+    background: currentColor;
   }
 
-  /* The info button sits on the sky, which stays light in dark mode; the
-     dark-mode tea (#B08B6A) is about 1.7:1 there. Follow the sky's ink. */
-  /* Fully opaque: at 0.8 the peat glyph fell to about 3.7:1 on the tinggi sky. */
-  .hero .sourced-btn {
+  .ops-snapshot a {
+    min-block-size: 28px;
+    padding-block-start: .16rem;
+  }
+
+  .ops-region {
+    min-inline-size: 0;
+    margin-block-end: 14px;
+    padding: 0;
+    border: 0;
+  }
+
+  .ops-region legend {
+    margin-block-end: .32rem;
+    color: var(--ops-secondary);
+    font-size: .79rem;
+    font-weight: 700;
+  }
+
+  .ops-region-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ops-region-options label {
+    position: relative;
+    flex: 0 1 auto;
+    cursor: pointer;
+  }
+
+  .ops-region-options input {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .ops-region-options span {
+    display: grid;
+    align-items: center;
+    min-block-size: 44px;
+    padding: .38rem .9rem;
+    border: 1px solid var(--ops-rule);
+    border-radius: 6px;
+    background: var(--ops-panel);
+    color: var(--ops-ink);
+    font-size: .91rem;
+    font-weight: 650;
+    text-align: center;
+    line-height: 1.15;
+  }
+
+  .ops-region-options input:checked + span {
+    background: var(--ops-accent);
+    border-color: var(--ops-accent);
+    color: var(--ops-active);
+  }
+
+  .ops-region-options input:focus-visible + span {
+    outline: 3px solid var(--ember);
+    outline-offset: 2px;
+  }
+
+  .ops-stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(285px, 355px);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'map risk'
+      'map alerts';
+    gap: 12px 14px;
+  }
+
+  .ops-map-card,
+  .ops-alerts,
+  .ops-evidence-card,
+  .ops-showcase {
+    min-inline-size: 0;
+    background: var(--ops-panel);
+    border: 1px solid var(--ops-rule);
+    border-radius: 10px;
+  }
+
+  .ops-risk {
+    grid-area: risk;
+    display: grid;
+    align-content: space-between;
+    gap: 12px;
+    min-block-size: 140px;
+    padding: 16px 18px 14px;
+    border: 1px solid color-mix(in srgb, currentColor 27%, transparent);
+    border-radius: 10px;
+    transition: --sky .28s ease, color .28s ease;
+  }
+
+  .ops-risk .ops-tag, .ops-risk .sourced-btn {
     color: currentColor;
   }
 
-  .risk-stale {
-    margin-block-start: 0.5rem;
-    font-size: 0.875rem;
-    font-weight: 700;
+  .ops-risk h2 {
+    margin-block-start: .2rem;
+    font-size: clamp(2.2rem, 3vw, 3.05rem);
+    font-weight: 740;
+    letter-spacing: -.06em;
+    text-transform: capitalize;
+    text-wrap: unset;
   }
 
-  /* ---- map column ---- */
-  .map-wrap {
+  .ops-risk-range {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0 .6rem;
+    font-size: .9rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ops-risk-range > span { font-weight: 750; }
+
+  .ops-risk-meters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: .56rem;
+    padding-block-start: .47rem;
+    border-block-start: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ops-risk-meters dt { font-size: .74rem; line-height: 1.2; }
+  .ops-risk-meters dd { margin-block-start: .05rem; font-weight: 730; line-height: 1.15; font-size: 1.23rem; }
+
+
+  .ops-map-card {
     grid-area: map;
-    position: relative;
-    min-block-size: 0;
+    display: flex;
+    flex-direction: column;
   }
 
-  .map-el {
+  .ops-card-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .65rem;
+    padding: .7rem 1.11rem .78rem;
+  }
+
+  .ops-card-heading h2, .ops-evidence h2 {
+    margin-block: .16rem .12rem;
+    font-size: clamp(1.22rem, 2vw, 1.65rem);
+    letter-spacing: -.04em;
+  }
+
+  .ops-card-heading p {
+    color: var(--ops-secondary);
+    font-size: .86rem;
+  }
+
+  .ops-map-toggle {
+    display: flex;
+    align-items: center;
+    gap: .48rem;
+    min-block-size: 44px;
+    padding-inline: .6rem;
+    border: 1px solid var(--ops-rule);
+    border-radius: 6px;
+    background: transparent;
+    font-size: .87rem;
+    font-weight: 650;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .ops-map-toggle[aria-pressed='true'] { background: var(--ops-inset); }
+  .ops-map-toggle:disabled { opacity: .66; cursor: not-allowed; }
+
+  .ops-hot-dot {
+    display: inline-block;
+    flex: none;
+    inline-size: .60rem;
+    block-size: .60rem;
+    border: 1px solid var(--peat);
+    border-radius: 50%;
+    background: var(--ember);
+  }
+
+  .ops-map-toggle[aria-pressed='false'] .ops-hot-dot { background: transparent; border-color: currentColor; }
+  .ops-hot-old { opacity: .55; }
+
+  .map-wrap {
+    position: relative;
+    display: grid;
+    flex: 1 1 auto;
+    min-block-size: clamp(23rem, 33vw, 32rem);
+    background: var(--ops-inset);
+    border-block: 1px solid var(--ops-rule);
+    isolation: isolate;
+  }
+
+  .ops-map-interactive, .map-el, .ops-map-placeholder {
     position: absolute;
     inset: 0;
   }
 
-  /* Ink, not ember: ember is only for hotspots and the focus ring. */
-  .health-warning {
-    color: var(--ink);
-    font-weight: 700;
+  .ops-map-interactive[aria-hidden='true'] {
+    opacity: 0;
+    pointer-events: none;
   }
 
-  .legend {
-    position: absolute;
-    inset-block-end: 12px;
-    inset-inline-start: 12px;
-    z-index: 2;
-    background: var(--mist);
-    color: var(--ink);
-    border-radius: 4px;
-    padding: 0.6rem 0.75rem;
-    font-size: 0.875rem;
-    line-height: 1.4;
-    max-inline-size: min(15rem, 70%);
-  }
-
-  /* The summary fills the chip's padding so the whole collapsed legend is
-     the tap target, not just the 20 px line of text. */
-  .legend summary {
-    cursor: pointer;
-    font-weight: 700;
-    margin: -0.6rem -0.75rem;
-    padding: 0.6rem 0.75rem;
-  }
-
-  .legend[open] summary {
-    margin-block-end: 0;
-    padding-block-end: 0;
-  }
-
-  .legend-head {
-    color: var(--tea);
-    font-size: 0.75rem;
-    margin-block: 0.5rem 0.1rem;
-  }
-
-  .legend-row {
-    display: flex;
+  .ops-map-placeholder {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0.5rem;
-    padding-block: 0.1rem;
+    justify-items: center;
+    gap: 4px;
+    padding: 12px;
+    color: var(--ops-ink);
+    background-image:
+      linear-gradient(90deg, color-mix(in srgb, var(--ops-rule) 45%, transparent) 1px, transparent 1px),
+      linear-gradient(0deg, color-mix(in srgb, var(--ops-rule) 45%, transparent) 1px, transparent 1px);
+    background-size: 26px 26px;
   }
 
-  .swatch {
-    inline-size: 1.1em;
-    block-size: 1.1em;
+  .ops-plan {
+    height: 100%;
+    width: 100%;
+    padding: 6px;
+  }
+
+  .ops-map-placeholder p {
+    grid-row: 2;
+    padding: .26rem .64rem;
+    border: 1px solid var(--ops-rule);
+    border-radius: 5px;
+    background: var(--ops-panel);
+    text-align: center;
+    font-size: .81rem;
+  }
+
+  .ops-map-key {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 3px 18px;
+    padding: .42rem .9rem .55rem;
+    font-size: .78rem;
+    color: var(--ops-secondary);
+  }
+
+  .ops-map-key div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px .68rem;
+  }
+
+  .ops-map-key span {
+    display: inline-flex;
+    align-items: center;
+    gap: .27rem;
+    white-space: nowrap;
+  }
+
+  .ops-risk-key i, .topcell-swatch {
+    display: inline-block;
     flex: none;
-    border: 1px solid rgb(42 29 21 / 0.25);
+    inline-size: .63rem;
+    block-size: .63rem;
+    border-radius: 2px;
+    border: 1px solid rgb(42 29 21 / .36);
   }
 
-  .swatch.hot-24 {
-    border-radius: 50%;
-    background: var(--ember);
-    box-shadow: 0 0 0 1px var(--peat);
+  .ops-alerts {
+    grid-area: alerts;
+    display: flex;
+    flex-direction: column;
   }
 
-  .swatch.hot-old {
-    border-radius: 50%;
-    background: var(--ember);
-    opacity: 0.45;
+  .ops-alerts .ops-card-heading { border-block-end: 1px solid var(--ops-rule); }
+
+  .topcell-list {
+    list-style: none;
+    padding: 0 .8rem;
   }
 
-  /* ---- lower panel ---- */
-  .panel {
-    grid-area: panel;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-gutter: stable;
-    padding: 1rem 16px 2rem;
-  }
+  .topcell-list > li + li { border-block-start: 1px solid var(--ops-rule); }
 
-  .panel h2 {
-    font-size: 1.125rem;
-    margin-block: 1.25rem 0.25rem;
-  }
-
-  .panel h2:first-child {
-    margin-block-start: 0;
-  }
-
-  /* ---- showcase video ---- */
-  .showcase-video {
-    display: block;
+  .topcell-btn {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: .5rem;
+    align-items: center;
+    min-block-size: 44px;
     inline-size: 100%;
-    aspect-ratio: 16 / 9;
-    block-size: auto;
-    margin-block-start: 0.5rem;
-    border: 1px solid var(--rule);
-    border-radius: var(--radius, 8px);
-    background: var(--ink);
+    padding: .34rem .3rem;
+    text-align: start;
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    font-size: .90rem;
+    line-height: 1.24;
+    font-variant-numeric: tabular-nums;
   }
 
-  .showcase-caption {
-    margin-block-start: 0.5rem;
-    font-size: 0.875rem;
-    color: var(--tea);
+  .topcell-btn:hover, .topcell-btn[aria-pressed='true'] {
+    background: var(--ops-inset);
   }
+
+  .ops-rank { color: var(--ops-secondary); font-size: .77rem; }
+  .topcell-score { display: inline-flex; align-items: center; gap: .30rem; text-align: end; font-weight: 700; }
+
+  .ops-cell-detail, .ops-empty {
+    margin: auto .8rem .8rem;
+    padding: .58rem .6rem;
+    border-radius: 6px;
+    background: var(--ops-inset);
+    color: var(--ops-secondary);
+    font-size: .86rem;
+    line-height: 1.35;
+  }
+
+  .topcell-list + .ops-cell-detail { margin-block-start: .55rem; }
+  .ops-cell-detail b { color: var(--ops-ink); }
+  .ops-cell-detail a { display: inline-block; margin-block-start: .25rem; color: var(--ops-accent); }
+
+  .disclaimer {
+    margin-block: 10px 16px;
+    color: var(--ops-secondary);
+    font-size: .86rem;
+  }
+
+  .ops-evidence {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .ops-evidence-card { padding: .85rem 1.11rem 1rem; }
 
   .signal-row {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: 1rem;
-    padding-block: 0.55rem;
-    border-block-end: 1px solid var(--rule);
+    gap: .6rem;
+    padding-block: .55rem;
+    border-block-end: 1px solid var(--ops-rule);
   }
 
-  .signal-row dt {
-    color: var(--tea);
-  }
-
-  .signal-row dd {
-    text-align: end;
-  }
-
-  .topcell-list {
-    list-style: none;
-    padding: 0;
-  }
-
-  /* Same rhythm as the signal rows above: flush with the 16 px gutter,
-     label left, figure right. The swatch is the cell's sky (never alone:
-     the class word follows the score). */
-  .topcell-btn {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    align-items: baseline;
-    gap: 0.6rem;
-    min-block-size: 44px;
-    inline-size: 100%;
-    text-align: start;
-    background: none;
-    border: 0;
-    border-block-end: 1px solid var(--rule);
-    border-radius: 0;
-    padding: 0.55rem 0;
-    cursor: pointer;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .topcell-swatch {
-    inline-size: 0.8em;
-    block-size: 0.8em;
-    border: 1px solid rgb(42 29 21 / 0.25);
-    translate: 0 0.08em;
-  }
-
-  .topcell-score {
-    text-align: end;
-  }
-
-  .topcell-btn:hover,
-  .topcell-btn[aria-current='true'] {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
+  .signal-row:last-child, .health-row:last-child { border-block-end: 0; }
+  .signal-row dt { color: var(--ops-secondary); }
+  .signal-row dd { text-align: end; }
 
   .health-row {
     display: flex;
     align-items: baseline;
-    gap: 0.5rem;
-    padding-block: 0.4rem;
-    border-block-end: 1px solid var(--rule);
-    font-size: 0.875rem;
+    gap: .5rem;
+    padding-block: .4rem;
+    border-block-end: 1px solid var(--ops-rule);
+    font-size: .875rem;
   }
 
-  .health-row .dot {
-    flex: none;
-    translate: 0 0.1em;
+  .health-row .dot { flex: none; }
+  .health-name, .health-detail { display: block; }
+  .health-name { font-weight: 700; }
+  .health-detail { color: var(--ops-secondary); font-variant-numeric: tabular-nums; }
+
+  .ops-showcase {
+    margin-block-start: 14px;
+    padding-inline: 1.11rem;
   }
 
-  .health-name,
-  .health-detail {
-    display: block;
+  .ops-showcase summary {
+    min-block-size: 44px;
+    padding-block: .57rem;
+    cursor: pointer;
+    font-weight: 720;
   }
 
-  .health-detail {
-    color: var(--tea);
-    font-variant-numeric: tabular-nums;
+  .ops-showcase span {
+    margin-inline-start: .5rem;
+    color: var(--ops-secondary);
+    font-size: .82rem;
+    font-weight: 500;
   }
 
-  .disclaimer {
-    margin-block-start: 1.5rem;
-    font-size: 0.875rem;
-    color: var(--tea);
+  .ops-showcase video {
+    inline-size: min(100%, 640px);
+    aspect-ratio: 16 / 9;
+    margin-block: .4rem .9rem;
+    background: var(--ops-bg);
+    border-radius: 6px;
   }
 
-  /* ---- live data failed to load: a full no-data sky with a way forward ---- */
+  .load-error {
+    max-inline-size: 1080px;
+    margin: 3rem auto;
+    padding-inline: 1rem;
+  }
+
   .load-error .hero {
-    --sky-ink: var(--peat); /* sky-0 stays light in dark mode */
-    min-block-size: calc(100dvh - 49px);
-    padding: 2rem 16px;
-    border: 0;
-
-    > * {
-      max-inline-size: 34rem;
-    }
+    padding: clamp(1.2rem, 4vw, 3rem);
+    border-radius: 10px;
   }
+
+  .load-error .ops-tag { color: var(--peat); }
+  .risk-sentence { margin-block: .5rem; font-size: clamp(2rem, 4.5vw, 3.5rem); letter-spacing: -.05em; text-wrap: unset; }
+  .risk-range { max-inline-size: 62ch; }
 
   .load-error-actions {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1rem 1.5rem;
-    margin-block-start: 1.5rem;
-
-    a {
-      color: inherit;
-    }
+    gap: .7rem 1.35rem;
+    margin-block-start: 1rem;
   }
+
+  .load-error-actions a { color: inherit; }
 
   .load-error-retry {
     min-block-size: 44px;
-    padding: 0.6rem 1.25rem;
+    padding: .6rem 1.25rem;
     border: 0;
     background: var(--peat);
     color: var(--sky-4-ink);
@@ -311,87 +569,77 @@
     cursor: pointer;
   }
 
-  /* ---- maplibre popup, styled with the tokens ---- */
   .maplibregl-popup-content {
-    background: var(--mist);
-    color: var(--ink);
+    background: var(--ops-panel);
+    color: var(--ops-ink);
     border-radius: var(--radius-popover);
     box-shadow: var(--shadow-popover);
-    padding: 0.75rem 1rem;
-    font: 0.875rem/1.45 var(--font-body);
+    padding: .8rem 1.3rem .75rem .85rem;
+    font: .875rem/1.45 var(--font-body);
     min-inline-size: 14rem;
   }
 
-  .maplibregl-popup-content p + p {
-    margin-block-start: 0.35em;
-  }
+  .maplibregl-popup-content p + p { margin-block-start: .26em; }
 
   .maplibregl-popup-tip {
-    border-top-color: var(--mist);
-    border-bottom-color: var(--mist);
+    border-top-color: var(--ops-panel);
+    border-bottom-color: var(--ops-panel);
   }
 
-  .maplibregl-ctrl-group {
-    border-radius: var(--radius-button);
-  }
-
-  /* MapLibre's popup close is a 15 px glyph; give it a real target. */
   .maplibregl-popup-close-button {
     inline-size: 2rem;
     block-size: 2rem;
     font-size: 1.25rem;
     line-height: 1;
-    color: var(--ink);
+    color: var(--ops-ink);
   }
 
-  /* Touch screens: 40-44 px targets for the region switch and map controls. */
-  @media (pointer: coarse) {
-    .region-select {
-      min-block-size: 44px;
-    }
+  .maplibregl-ctrl-group { border-radius: var(--radius-button); }
 
-    .maplibregl-ctrl-group button {
-      inline-size: 40px;
-      block-size: 40px;
-    }
-  }
-
-  /* "Geser peta dengan dua jari" hint (phones only), in the site's type and ink. */
   .maplibregl-cooperative-gesture-screen {
-    background: rgb(42 29 21 / 0.55);
+    background: rgb(42 29 21 / .55);
     color: #fbefe6;
     font: 700 1.125rem/1.3 var(--font-body);
     text-align: center;
   }
 
-  /* ---- mobile: sentence, map 62svh, then the rest ---- */
-  @media (max-width: 959px) {
-    .monitor {
-      display: block;
-      block-size: auto;
-    }
-
-    .map-wrap {
-      block-size: 62svh;
-      border-block: 1px solid var(--rule);
-    }
-
-    /* Bottom-left collided with the attribution, which MapLibre shows
-       expanded on load; the top-left corner is free (zoom is top-right). */
-    .legend {
-      inset-block: 10px auto;
-      inset-inline-start: 10px;
-    }
-
-    .panel,
-    .hero {
-      overflow: visible;
-    }
+  @media (prefers-reduced-motion: reduce) {
+    .ops-risk { transition: none; }
   }
 
-  @media (min-width: 960px) {
-    .monitor {
-      padding-inline: 0;
+  @media (pointer: coarse) {
+    .maplibregl-ctrl-group button { inline-size: 44px; block-size: 44px; }
+  }
+
+  @media (max-width: 960px) {
+    .ops-stage { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'risk' 'map' 'alerts'; grid-template-rows: auto; }
+    .map-wrap { min-block-size: clamp(18rem, 46svh, 31rem); }
+    .ops-risk { min-block-size: unset; gap: 4px; padding: .62rem 1rem; }
+    .ops-risk h2 { margin-block-start: .15rem; }
+    .ops-risk-meters {
+      max-inline-size: 24rem;
+      margin-block-start: .3rem;
     }
+    .ops-alerts .ops-cell-detail { margin-block-start: .55rem; }
+  }
+
+  @media (max-width: 600px) {
+    .ops-mast { align-items: start; flex-direction: column; margin-block-end: 18px; gap: 10px; }
+    .ops-snapshot { padding-inline-start: 9px; }
+    .ops-snapshot-age { font-size: .96rem; margin-block: .06rem; }
+    .ops-region-options { display: grid; grid-template-columns: 1.26fr .65fr 1.12fr; }
+    .ops-region-options span { block-size: 100%; padding-inline: .23rem; font-size: .84rem; }
+    .ops-risk-range { font-size: .83rem; }
+    .ops-evidence { grid-template-columns: minmax(0, 1fr); }
+    .ops-card-heading { padding-inline: .76rem; }
+    .ops-map-key { padding-inline: .65rem; }
+    .ops-map-toggle { font-size: .83rem; }
+  }
+
+  @media (max-width: 340px) {
+    .ops-shell .site-header { gap: .7rem; }
+    .ops-shell .site-nav { gap: .68rem; }
+    .topcell-btn { gap: .36rem; font-size: .81rem; }
+    .topcell-score { gap: .24rem; }
   }
 }

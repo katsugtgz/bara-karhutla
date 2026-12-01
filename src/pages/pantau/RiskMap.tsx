@@ -50,6 +50,7 @@ interface Refs {
   live: LiveData | null;
   region: Region | null;
   selected: string | null;
+  showHotspots: boolean;
   onSelectCell: (id: string) => void;
   openPopup?: (id: string, lngLat?: LngLatLike) => void;
 }
@@ -118,18 +119,26 @@ function preferIndonesianLabels(map: MlMap) {
 /** Outline filter for the selected cell ('' matches nothing). */
 const selectedFilter = (id: string | null) => ['==', ['get', 'id'], id ?? ''];
 
+const hotspotSnapshot = new WeakMap<MlMap, LiveData>();
+
 /** Add layers once per style load; update existing sources with setData. */
-function applySources(map: MlMap, live: LiveData | null, region: Region | null, dark: boolean, selected: string | null) {
+function applySources(map: MlMap, live: LiveData | null, region: Region | null, dark: boolean, selected: string | null, showHotspots: boolean) {
   if (!region || !live) return;
   const cells = cellFc(region, live.cells);
   const geom = { type: 'Feature' as const, properties: {}, geometry: region.geometry };
-  const spots = hotspotFc(live);
   if (!map.getSource('cells')) map.addSource('cells', { type: 'geojson', data: cells });
   else (map.getSource('cells') as GeoJSONSource).setData(cells);
   if (!map.getSource('region')) map.addSource('region', { type: 'geojson', data: geom });
   else (map.getSource('region') as GeoJSONSource).setData(geom);
-  if (!map.getSource('hotspots')) map.addSource('hotspots', { type: 'geojson', data: spots });
-  else (map.getSource('hotspots') as GeoJSONSource).setData(spots);
+  const hotspotSource = map.getSource('hotspots') as GeoJSONSource | undefined;
+  // Region switches update cell geometry only. The nationwide dots change only with the snapshot.
+  if (!hotspotSource) {
+    map.addSource('hotspots', { type: 'geojson', data: hotspotFc(live) });
+    hotspotSnapshot.set(map, live);
+  } else if (hotspotSnapshot.get(map) !== live) {
+    hotspotSource.setData(hotspotFc(live));
+    hotspotSnapshot.set(map, live);
+  }
 
   const layers: unknown[] = [
     {
@@ -165,6 +174,7 @@ function applySources(map: MlMap, live: LiveData | null, region: Region | null, 
       id: 'hotspots-older',
       type: 'circle',
       source: 'hotspots',
+      layout: { visibility: showHotspots ? 'visible' : 'none' },
       filter: ['all', ['!', ['get', 'low']], ['>', ['get', 'ageH'], 24]],
       paint: { 'circle-color': EMBER, 'circle-radius': 2, 'circle-opacity': 0.45 },
     },
@@ -172,6 +182,7 @@ function applySources(map: MlMap, live: LiveData | null, region: Region | null, 
       id: 'hotspots-24h',
       type: 'circle',
       source: 'hotspots',
+      layout: { visibility: showHotspots ? 'visible' : 'none' },
       filter: ['all', ['!', ['get', 'low']], ['<=', ['get', 'ageH'], 24]],
       paint: {
         'circle-color': EMBER,
@@ -194,15 +205,17 @@ export interface RiskMapProps {
   selected: string | null;
   /** Incremented on "Sel paling berisiko" clicks; a map click alone must not fly. */
   flyToken: number;
+  showHotspots: boolean;
+  onStatusChange: (status: 'ready' | 'unavailable') => void;
   onSelectCell: (id: string) => void;
 }
 
 /** One MapLibre instance for the component's lifetime; layers re-attach after style loads. */
-export function RiskMap({ live, region, regionName, selected, flyToken, onSelectCell }: RiskMapProps) {
+export function RiskMap({ live, region, regionName, selected, flyToken, showHotspots, onStatusChange, onSelectCell }: RiskMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const [ready, setReady] = useState(false);
-  const refs = useRef<Refs>({ live, region, selected, onSelectCell });
+  const refs = useRef<Refs>({ live, region, selected, showHotspots, onSelectCell });
   const darkRef = useRef(window.matchMedia('(prefers-color-scheme: dark)').matches);
 
   // Keep the map's closures reading fresh values without recreating it.
@@ -210,25 +223,31 @@ export function RiskMap({ live, region, regionName, selected, flyToken, onSelect
     refs.current.live = live;
     refs.current.region = region;
     refs.current.selected = selected;
+    refs.current.showHotspots = showHotspots;
     refs.current.onSelectCell = onSelectCell;
-  }, [live, region, selected, onSelectCell]);
+  }, [live, region, selected, showHotspots, onSelectCell]);
 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
     const styleUrl = window.matchMedia('(prefers-color-scheme: dark)').matches ? DARK : POSITRON;
     const phoneMq = window.matchMedia('(pointer: coarse) and (max-width: 959px)');
-    const map = new MlMap({
-      container,
-      style: styleUrl,
-      center: [113, -1.2],
-      zoom: 4.3,
-      attributionControl: { compact: true },
-      locale: LOCALE_ID,
-      // On phones the map fills 62svh of a scrolling page: one finger must
-      // scroll the page, two fingers move the map. Desktop keeps plain gestures.
-      cooperativeGestures: phoneMq.matches,
-    });
+    let map: MlMap;
+    try {
+      map = new MlMap({
+        container,
+        style: styleUrl,
+        center: [113, -1.2],
+        zoom: 4.3,
+        attributionControl: { compact: true },
+        locale: LOCALE_ID,
+        // On phones, one finger scrolls the page; two fingers move the map.
+        cooperativeGestures: phoneMq.matches,
+      });
+    } catch {
+      onStatusChange('unavailable');
+      return;
+    }
     mapRef.current = map;
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
 
@@ -246,17 +265,22 @@ export function RiskMap({ live, region, regionName, selected, flyToken, onSelect
     };
     refs.current.openPopup = openPopup;
 
-    const onStyleData = () => {
-      if (map.isStyleLoaded()) {
-        applySources(map, refs.current.live, refs.current.region, darkRef.current, refs.current.selected);
-        preferIndonesianLabels(map);
-      }
+    const lifecycle = { loaded: false };
+    const showFallback = () => onStatusChange('unavailable');
+    const timer = window.setTimeout(() => { if (!lifecycle.loaded) showFallback(); }, 8_000);
+    const onStyleLoad = () => {
+      applySources(map, refs.current.live, refs.current.region, darkRef.current, refs.current.selected, refs.current.showHotspots);
+      preferIndonesianLabels(map);
     };
     const onLoad = () => {
-      applySources(map, refs.current.live, refs.current.region, darkRef.current, refs.current.selected);
-      preferIndonesianLabels(map);
+      lifecycle.loaded = true;
       setReady(true);
+      onStatusChange('ready');
     };
+    const onError = () => { if (!lifecycle.loaded && !map.isStyleLoaded()) showFallback(); };
+    const onRestore = () => { if (lifecycle.loaded) onStatusChange('ready'); };
+    const resize = new ResizeObserver(() => map.resize());
+    resize.observe(container);
     const onCellClick = (e: MapLayerMouseEvent) => {
       const id = e.features?.[0]?.properties?.id;
       if (typeof id === 'string') {
@@ -265,12 +289,15 @@ export function RiskMap({ live, region, regionName, selected, flyToken, onSelect
       }
     };
     const onMapClick = (e: MapMouseEvent) => {
-      if (map.queryRenderedFeatures(e.point, { layers: ['cells-fill'] }).length === 0) popup.current?.remove();
+      if (!map.getLayer('cells-fill') || map.queryRenderedFeatures(e.point, { layers: ['cells-fill'] }).length === 0) popup.current?.remove();
     };
     const onEnter = () => (map.getCanvas().style.cursor = 'pointer');
     const onLeave = () => (map.getCanvas().style.cursor = '');
-    map.on('styledata', onStyleData);
+    map.on('style.load', onStyleLoad);
     map.on('load', onLoad);
+    map.on('error', onError);
+    map.on('webglcontextlost', showFallback);
+    map.on('webglcontextrestored', onRestore);
     map.on('click', 'cells-fill', onCellClick);
     map.on('click', onMapClick);
     map.on('mouseenter', 'cells-fill', onEnter);
@@ -291,8 +318,13 @@ export function RiskMap({ live, region, regionName, selected, flyToken, onSelect
     return () => {
       mq.removeEventListener('change', onScheme);
       phoneMq.removeEventListener('change', onPhone);
-      map.off('styledata', onStyleData);
+      window.clearTimeout(timer);
+      resize.disconnect();
+      map.off('style.load', onStyleLoad);
       map.off('load', onLoad);
+      map.off('error', onError);
+      map.off('webglcontextlost', showFallback);
+      map.off('webglcontextrestored', onRestore);
       map.off('click', 'cells-fill', onCellClick);
       map.off('click', onMapClick);
       map.off('mouseenter', 'cells-fill', onEnter);
@@ -302,12 +334,12 @@ export function RiskMap({ live, region, regionName, selected, flyToken, onSelect
       mapRef.current = null;
       setReady(false);
     };
-  }, []);
+  }, [onStatusChange]);
 
   // Data or region changed: refresh sources (no-op before the map is ready).
   useEffect(() => {
     const map = mapRef.current;
-    if (map && ready && live) applySources(map, live, region, darkRef.current, refs.current.selected);
+    if (map && ready && live && map.getSource('cells')) applySources(map, live, region, darkRef.current, refs.current.selected, refs.current.showHotspots);
   }, [ready, live, region]);
 
   // Selection changed (map click, list click, or region switch clearing it).
@@ -315,6 +347,14 @@ export function RiskMap({ live, region, regionName, selected, flyToken, onSelect
     const map = mapRef.current;
     if (map && ready && map.getLayer('cells-selected')) map.setFilter('cells-selected', selectedFilter(selected) as never);
   }, [ready, selected]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !ready) return;
+    for (const id of ['hotspots-24h', 'hotspots-older']) {
+      if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', showHotspots ? 'visible' : 'none');
+    }
+  }, [ready, showHotspots]);
 
   // Region changed: fit to it.
   useEffect(() => {
