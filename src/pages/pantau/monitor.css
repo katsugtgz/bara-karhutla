@@ -529,12 +529,20 @@
     stroke-linecap: round;
   }
 
+  .trend-score-dot {
+    fill: var(--ink);
+  }
+
   .trend-pfvi-line {
     stroke: var(--sedge);
     stroke-width: 1.75;
     stroke-dasharray: 3 2;
     stroke-linejoin: round;
     stroke-linecap: round;
+  }
+
+  .trend-pfvi-dot {
+    fill: var(--sedge);
   }
 
   /* ---- live data failed to load: a full no-data sky with a way forward ---- */

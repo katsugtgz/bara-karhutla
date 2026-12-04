@@ -25,6 +25,35 @@ function sipongiNote(sipongi: SiPongiComparison | null): string {
   return 'Pembanding luas terbakar resmi Kementerian Kehutanan (tidak masuk ke skor risiko).';
 }
 
+function petaSourceMeta(petaSource: SourceRecord | null) {
+  const status = petaSource?.status;
+  if (status === 'failed') {
+    return {
+      name: 'PetaBencana.id (api & kabut asap)',
+      url: 'https://petabencana.id/',
+      fetchedAt: petaSource?.fetchedAt ?? null,
+      note: 'Pengambilan laporan warga PetaBencana gagal; data tidak tersedia.',
+    };
+  }
+  if (status === 'stale') {
+    return {
+      name: 'PetaBencana.id (api & kabut asap)',
+      url: 'https://petabencana.id/',
+      period: 'Snapshot sebelumnya (pengambilan terkini gagal, bisa berisi laporan lebih dari 7 hari lalu)',
+      fetchedAt: petaSource?.fetchedAt ?? null,
+      status: 'belum diverifikasi' as const,
+      note: 'Pengambilan live PetaBencana gagal; menampilkan snapshot terakhir yang berhasil (bukan konfirmasi kejadian).',
+    };
+  }
+  return {
+    name: 'PetaBencana.id (api & kabut asap)',
+    url: 'https://petabencana.id/',
+    period: '7 hari terakhir di provinsi ini',
+    fetchedAt: petaSource?.fetchedAt ?? null,
+    note: 'Konfirmasi warga yang masuk lewat PetaBencana.id; bukan verifikasi resmi kejadian.',
+  };
+}
+
 /** Official & citizen comparative indicators (kept strictly separate from risk model inputs). */
 export function ComparativeSignals({ summary, bmkgSource, sipongiSource, petaSource }: ComparativeSignalsProps) {
   const sipongi = summary?.sipongi ?? null;
@@ -74,20 +103,7 @@ export function ComparativeSignals({ summary, bmkgSource, sipongiSource, petaSou
             <Sourced
               value={summary?.citizenReports7d != null ? fmt.format(summary.citizenReports7d) : null}
               unit="laporan"
-              source={{
-                name: 'PetaBencana.id (api & kabut asap)',
-                url: 'https://petabencana.id/',
-                period:
-                  petaSource?.status === 'stale'
-                    ? 'Snapshot sebelumnya (pengambilan terkini gagal, bisa berisi laporan lebih dari 7 hari lalu)'
-                    : '7 hari terakhir di provinsi ini',
-                fetchedAt: petaSource?.fetchedAt ?? null,
-                status: petaSource?.status === 'stale' ? 'belum diverifikasi' : undefined,
-                note:
-                  petaSource?.status === 'stale'
-                    ? 'Pengambilan live PetaBencana gagal; menampilkan snapshot terakhir yang berhasil (bukan konfirmasi kejadian).'
-                    : 'Konfirmasi warga yang masuk lewat PetaBencana.id; bukan verifikasi resmi kejadian.',
-              }}
+              source={petaSourceMeta(petaSource)}
             />
           </dd>
         </div>

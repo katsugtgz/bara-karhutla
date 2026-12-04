@@ -508,6 +508,7 @@ async function main(): Promise<void> {
             lastPfvi: w.pfvi,
             recentPrecip30: precip.slice(-30),
             recentPrecip60: precip,
+            recentTempMax60: tempMax,
             recentVpd7: vpdMax.slice(-7),
             peatFraction: allCells[i]!.peatFraction ?? null,
             forecastDates: fcPrecip.dates,

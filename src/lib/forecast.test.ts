@@ -86,6 +86,24 @@ describe('projectCellForecast7d', () => {
     });
     expect(with60[0]!.kbdi!).toBeLessThan(only30[0]!.kbdi!);
 
+    // Missing historical temperature breaks wetAccumMm just like computeKbdiSeries
+    const tempWithMissing = Array(60).fill(31);
+    tempWithMissing[55] = null; // leaves only 4 trailing days of 0.1 mm = 0.4 mm accum (< 5.08)
+    const missingTempHist = projectCellForecast7d({
+      lastKbdi: 200,
+      lastPfvi: 80,
+      recentPrecip30: drizzle60.slice(-30),
+      recentPrecip60: drizzle60,
+      recentTempMax60: tempWithMissing,
+      recentVpd7: Array(7).fill(1.3),
+      peatFraction: 0.4,
+      forecastDates: ['2026-12-05'],
+      forecastPrecip: [4.0],
+      forecastTempMax: [31],
+      forecastVpdMax: [1.2],
+    });
+    expect(missingTempHist[0]!.kbdi!).toBeGreaterThan(with60[0]!.kbdi!);
+
     // Bounded missing streak: day 2 missing -> day 3 recovers KBDI & PFVI; >=4 consecutive missing -> permanent null.
     const gap1 = projectCellForecast7d({
       lastKbdi: 300,

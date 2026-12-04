@@ -121,7 +121,7 @@ interface RegionSummary {
   hotspots24h: number | null; hotspots7d: number | null; // null if any cell is unknown
   medianDryDays: number | null; medianRain30: number | null;
   medianKbdi?: number | null; medianPfvi?: number | null; medianVpdMax7d?: number | null;
-  meanPeatFraction?: number | null; medianDaily30?: number[];
+  meanPeatFraction?: number | null; medianDaily30?: (number | null)[];
   bmkg?: BmkgComparison | null; sipongi?: SiPongiComparison | null;
   citizenReports7d?: number | null;
   forecast7d?: ForecastDay[];

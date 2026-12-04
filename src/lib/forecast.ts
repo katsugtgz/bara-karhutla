@@ -10,6 +10,8 @@ export interface CellForecastInput {
   recentPrecip30: (number | null)[];
   /** Full 60-day history (when available) so >30-day wet spells keep accurate KBDI wetAccumMm state. */
   recentPrecip60?: (number | null)[];
+  /** Aligned temperature history for recentPrecip60/30 so missing temp days also break KBDI wetAccumMm. */
+  recentTempMax60?: (number | null)[];
   recentVpd7: (number | null)[];
   peatFraction: number | null;
   forecastDates: string[];
@@ -21,11 +23,15 @@ export interface CellForecastInput {
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const round1 = (v: number) => Math.round(v * 10) / 10;
 
-function initialWetAccum(recentPrecip: (number | null)[]): number {
+function initialWetAccum(recentPrecip: (number | null)[], recentTempMax?: (number | null)[]): number {
   let accum = 0;
   for (let i = recentPrecip.length - 1; i >= 0; i--) {
     const p = recentPrecip[i];
     if (p === null || p === undefined || !Number.isFinite(p) || p < 0.1) break;
+    if (recentTempMax && i < recentTempMax.length) {
+      const t = recentTempMax[i];
+      if (t === null || t === undefined || !Number.isFinite(t)) break;
+    }
     accum += p;
   }
   return accum;
@@ -40,10 +46,11 @@ export function projectCellForecast7d(input: CellForecastInput): ForecastDay[] {
   if (n === 0) return [];
 
   const warmPrecip = input.recentPrecip60 ?? input.recentPrecip30;
+  const warmTemp = input.recentTempMax60;
   let kbdiState: KbdiState | null =
     input.lastKbdi === null || !Number.isFinite(input.lastKbdi)
       ? null
-      : { q: clamp(input.lastKbdi, 0, 800), wetAccumMm: initialWetAccum(warmPrecip) };
+      : { q: clamp(input.lastKbdi, 0, 800), wetAccumMm: initialWetAccum(warmPrecip, warmTemp) };
   let pfviState: number | null =
     input.lastPfvi === null || !Number.isFinite(input.lastPfvi) ? null : clamp(input.lastPfvi, 0, 300);
   let prevRain: number | null = warmPrecip.at(-1) ?? null;

@@ -65,7 +65,17 @@ export async function loadFetchLog(): Promise<FetchLogEntry[]> {
     try {
       const parsed = JSON.parse(trimmed) as FetchLogEntry;
       if (parsed && typeof parsed === 'object' && typeof parsed.generatedAt === 'string' && Array.isArray(parsed.sources)) {
-        entries.push(parsed);
+        const validSources = parsed.sources.filter(
+          (s): s is FetchLogEntry['sources'][number] =>
+            Boolean(s) &&
+            typeof s === 'object' &&
+            typeof s.id === 'string' &&
+            typeof s.status === 'string' &&
+            (s.rows === null || typeof s.rows === 'number'),
+        );
+        if (validSources.length > 0 || parsed.sources.length === 0) {
+          entries.push({ generatedAt: parsed.generatedAt, sources: validSources });
+        }
       }
     } catch {
       /* skip truncated or malformed JSONL line */

@@ -108,7 +108,7 @@ export function TrendChart({ regionId, regionName }: TrendChartProps) {
                   className="trend-pfvi-line"
                 />
               ) : (
-                <circle key={`pfvi-${seg.key}`} cx={seg.points[0]!.x} cy={seg.points[0]!.y} r="1.5" className="trend-pfvi-line" />
+                <circle key={`pfvi-${seg.key}`} cx={seg.points[0]!.x} cy={seg.points[0]!.y} r="1.75" className="trend-pfvi-dot" />
               ),
             )}
             {scoreSegments.map((seg) =>
@@ -120,7 +120,7 @@ export function TrendChart({ regionId, regionName }: TrendChartProps) {
                   className="trend-score-line"
                 />
               ) : (
-                <circle key={`score-${seg.key}`} cx={seg.points[0]!.x} cy={seg.points[0]!.y} r="1.8" className="trend-score-line" />
+                <circle key={`score-${seg.key}`} cx={seg.points[0]!.x} cy={seg.points[0]!.y} r="2" className="trend-score-dot" />
               ),
             )}
           </svg>

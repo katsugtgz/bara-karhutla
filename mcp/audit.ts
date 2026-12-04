@@ -32,8 +32,9 @@ export function summarizeAuditArgs(args: Record<string, unknown>): Record<string
     }
   }
   const encoded = JSON.stringify(out);
-  if (encoded.length <= MAX_ARG_CHARS) return out;
-  return { _truncated: true, bytes: encoded.length, keys: Object.keys(out).slice(0, 20) };
+  const bytes = Buffer.byteLength(encoded, 'utf8');
+  if (bytes <= MAX_ARG_CHARS) return out;
+  return { _truncated: true, bytes, keys: Object.keys(out).slice(0, 20) };
 }
 
 /**

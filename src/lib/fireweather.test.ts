@@ -107,16 +107,19 @@ describe('reduceExtendedWeather', () => {
 
   it('computes VPD from tempMax + rhMin when vpdMax is omitted or empty', () => {
     const len = 45;
-    const w = reduceExtendedWeather({
+    const base = {
       precip: Array(len).fill(0),
       tempMax: Array(len).fill(34),
       rhMin: Array(len).fill(45),
       windMax: Array(len).fill(12),
-      vpdMax: [],
-    });
-    expect(w.vpdMax7d).not.toBeNull();
-    expect(w.vpdMax7d!).toBeCloseTo(computeVpdKpa(34, 45), 2);
-    expect(w.et0Sum30).toBeNull();
+    };
+    const omitted = reduceExtendedWeather(base);
+    expect(omitted.vpdMax7d).not.toBeNull();
+    expect(omitted.vpdMax7d!).toBeCloseTo(computeVpdKpa(34, 45), 2);
+    expect(omitted.et0Sum30).toBeNull();
+
+    const emptyVpd = reduceExtendedWeather({ ...base, vpdMax: [] });
+    expect(emptyVpd.vpdMax7d).toBe(omitted.vpdMax7d);
   });
 
   it('preserves positional null slots in daily window for date-aligned sparklines', () => {

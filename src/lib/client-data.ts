@@ -54,7 +54,17 @@ export async function loadFetchLogLines(baseUrl: string, signal?: AbortSignal): 
     try {
       const parsed = JSON.parse(line) as MetodeLogLine;
       if (parsed && typeof parsed === 'object' && typeof parsed.generatedAt === 'string' && Array.isArray(parsed.sources)) {
-        entries.push(parsed);
+        const validSources = parsed.sources.filter(
+          (s): s is MetodeLogLine['sources'][number] =>
+            Boolean(s) &&
+            typeof s === 'object' &&
+            typeof s.id === 'string' &&
+            typeof s.status === 'string' &&
+            (s.rows === null || typeof s.rows === 'number'),
+        );
+        if (validSources.length > 0 || parsed.sources.length === 0) {
+          entries.push({ generatedAt: parsed.generatedAt, sources: validSources });
+        }
       }
     } catch {
       /* skip malformed JSONL line */
