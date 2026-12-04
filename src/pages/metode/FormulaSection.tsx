@@ -152,10 +152,10 @@ export function FormulaSection() {
       <p>
         Persamaan harian PFVI berjalan pada{' '}
         <span className="num">PFVI_t = PFVI_&#123;t−1&#125; + DF_t − RF_t − WTF_t</span> dengan empat kelas (
-        <span className="num">0–75</span> rendah, <span className="num">76–150</span> sedang,{' '}
-        <span className="num">151–225</span> tinggi, <span className="num">226–300</span> ekstrem), acuan hujan tahunan
-        tropis <span className="num">R0 = 3.000 mm</span>, intersepsi hujan <span className="num">5,1 mm</span>, serta
-        kurva retensi air van Genuchten (<span className="num">WTF</span>) dan optimisasi Nelder-Mead. Tampilan grid
+        <span className="num">≤ 75</span> rendah, <span className="num">&gt; 75 – ≤ 150</span> sedang,{' '}
+        <span className="num">&gt; 150 – ≤ 225</span> tinggi, <span className="num">&gt; 225 – ≤ 300</span> ekstrem), acuan
+        hujan tahunan tropis <span className="num">R0 = 3.000 mm</span>, intersepsi hujan <span className="num">5,1 mm</span>,
+        serta kurva retensi air van Genuchten (<span className="num">WTF</span>) dan optimisasi Nelder-Mead. Tampilan grid
         Pantau menjalankan mode cuaca (<span className="num">WTF = 0</span>) karena stasiun muka air publik SIPALAGA/BRGM
         belum menyediakan REST API terbuka; data ekspor CSV stasiun lapangan dapat dikalibrasi penuh via{' '}
         <span className="num">src/lib/station.ts</span> dan tool MCP <span className="num">bara_calibrate_station_csv</span>.

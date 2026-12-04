@@ -21,16 +21,23 @@ describe('parseStationCsv', () => {
     expect(parsed.tempMaxC).toEqual([32.1, 33.0, 33.4, 31.8]);
   });
 
-  it('auto-detects cm from large magnitude values (>5) even without cm in header and respects meters override', () => {
-    const csv = ['date,wt,sm,rf,temp', 'd1,-35,60,0,32', 'd2,-42,58,0,33', 'd3,-50,55,2,33'].join('\n');
+  it('auto-detects cm from large magnitude (>5), requires explicit unit for ambiguous shallow unlabelled values, and prioritizes temp_max', () => {
+    const csv = ['date,wt,sm,rf,temp,temp_max', 'd1,-35,60,0,27,32', 'd2,-42,58,0,28,33', 'd3,-50,55,2,28,34'].join('\n');
     const auto = parseStationCsv(csv);
     expect(auto.waterTableUnitDetected).toBe('cm');
     expect(auto.waterTableM).toEqual([-0.35, -0.42, -0.5]);
+    expect(auto.tempMaxC).toEqual([32, 33, 34]);
 
-    const metersCsv = ['date,wt,sm,rf,temp', 'd1,-0.35,60,0,32', 'd2,-0.42,58,0,33'].join('\n');
-    const meters = parseStationCsv(metersCsv);
-    expect(meters.waterTableUnitDetected).toBe('m');
-    expect(meters.waterTableM).toEqual([-0.35, -0.42]);
+    const ambiguousCsv = ['date,wt,sm,rf,temp', 'd1,-0.35,60,0,32', 'd2,-0.42,58,0,33'].join('\n');
+    expect(() => parseStationCsv(ambiguousCsv)).toThrow(/ambigu|waterTableUnit/i);
+
+    const explicitMeters = parseStationCsv(ambiguousCsv, { waterTableUnit: 'm' });
+    expect(explicitMeters.waterTableUnitDetected).toBe('m');
+    expect(explicitMeters.waterTableM).toEqual([-0.35, -0.42]);
+
+    const headerMeters = parseStationCsv(['date,water_table_m,sm,rf,temp_max', 'd1,-0.35,60,0,32', 'd2,-0.42,58,0,33'].join('\n'));
+    expect(headerMeters.waterTableUnitDetected).toBe('m');
+    expect(headerMeters.waterTableM).toEqual([-0.35, -0.42]);
   });
 
   it('supports semicolon CSV with Indonesian decimal commas and rejects missing required columns', () => {

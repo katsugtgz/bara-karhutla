@@ -4,6 +4,7 @@
  * + GFW Peatlands (from regions.json), caching raw downloads in .cache/.
  * Writes public/data/backtest.json.
  */
+import { createHash } from 'node:crypto';
 import { setDefaultResultOrder } from 'node:dns';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { setDefaultAutoSelectFamily } from 'node:net';
@@ -100,7 +101,19 @@ async function loadArchiveBatch(
   batchIdx: number,
   centers: [number, number][],
 ): Promise<ArchiveLoc[]> {
-  const cached = resolve(CACHE, `archive-${year}-b${batchIdx}.json`);
+  const reqHash = createHash('sha256')
+    .update(
+      JSON.stringify({
+        year,
+        warmupStartMonthDay: BACKTEST_CONFIG.warmupStartMonthDay,
+        endMonthDay: BACKTEST_CONFIG.endMonthDay,
+        daily: 'precipitation_sum,temperature_2m_max,vapour_pressure_deficit_max',
+        centers,
+      }),
+    )
+    .digest('hex')
+    .slice(0, 12);
+  const cached = resolve(CACHE, `archive-${year}-b${batchIdx}-${reqHash}.json`);
   if (existsSync(cached) && statSync(cached).size > 0) {
     const j = JSON.parse(readFileSync(cached, 'utf8'));
     return Array.isArray(j) ? j : [j];
@@ -306,7 +319,7 @@ async function main() {
     overall,
     byYearRegion,
     note:
-      'Episode kebakaran besar didefinisikan sebagai hari dengan >= 50 lokasi unik titik panas MODIS (kepercayaan >= 30) per provinsi setelah jeda tenang minimal 7 hari. Alarm palsu dihitung bila hari peringatan (skor >= 50) tidak diikuti hari kebakaran besar dalam 7 hari berikutnya.',
+      'Episode kebakaran besar didefinisikan sebagai hari dengan >= 50 lokasi unik titik panas MODIS (kepercayaan >= 30) per provinsi setelah jeda tenang minimal 7 hari. Peringatan pada 7 hari terakhir jendela uji (right-censored) dan lead time episode yang menyentuh batas awal jendela tidak ikut dihitung karena keterbatasan observasi.',
   };
 
   writeFileSync(OUT_PATH, JSON.stringify(report));

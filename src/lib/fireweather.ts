@@ -94,6 +94,7 @@ export function computeKbdiSeries(
     if (p == null || !Number.isFinite(p) || tC == null || !Number.isFinite(tC)) {
       missingCount++;
       missingStreak++;
+      state = { q: state.q, wetAccumMm: 0 };
       const tooManyMissing = missingStreak >= 4 || missingCount / (i + 1) > 0.2;
       out.push(tooManyMissing ? null : Math.round(state.q));
       continue;
@@ -137,14 +138,16 @@ export function reduceExtendedWeather(series: DailyWeatherWindow): CellWeather {
 
   const last30P = precip.slice(-30);
   const { rain30, dryDays } = reduceWeather(last30P);
-  // Keep only genuinely observed values (never fabricate 0 for missing days).
-  const daily = rain30 === null ? [] : last30P.filter((v): v is number => v !== null).map(round1);
+  // Keep positional alignment across all 30 calendar days (null = missing observation).
+  const daily: (number | null)[] =
+    rain30 === null ? [] : last30P.map((v) => (v !== null && Number.isFinite(v) ? round1(v) : null));
 
   const kbdiSeries = computeKbdiSeries(precip, tempMax);
   const kbdi = kbdiSeries.at(-1) ?? null;
   const pfvi = computeWeatherPfviSeries(precip, tempMax).at(-1) ?? null;
 
-  let vpdSeries = vpdMax;
+  const hasUsableVpd = Boolean(vpdMax && vpdMax.some((v) => v !== null && Number.isFinite(v)));
+  let vpdSeries = hasUsableVpd ? vpdMax : undefined;
   if (!vpdSeries && rhMin) {
     const n = Math.min(tempMax.length, rhMin.length);
     vpdSeries = Array.from({ length: n }, (_, i) => {

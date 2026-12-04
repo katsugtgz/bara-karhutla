@@ -306,7 +306,6 @@
 
   .rain-bar-dry {
     fill: var(--tea);
-    opacity: 0.35;
   }
 
   .rain-spark-cap {
@@ -640,6 +639,7 @@
     }
 
     .map-stage {
+      flex: none;
       block-size: 62svh;
     }
 

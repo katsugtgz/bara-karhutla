@@ -84,14 +84,14 @@ interface Hotspot {          // compact, one per detection
 interface CellWeather {
   rain30: number | null;     // mm, sum of last 30 complete days
   dryDays: number | null;    // consecutive days ending yesterday with precip < 1 mm
-  daily: number[];           // last 30 daily sums, oldest first
-  kbdi?: number | null;      // 0–800 Keetch-Byram Drought Index (60-day warm-up)
-  pfvi?: number | null;      // 0–300 peatfr PFVI (weather-only mode without WT)
-  vpdMax7d?: number | null;  // kPa, 7-day mean daily max VPD
-  tempMax7d?: number | null;
-  rhMin7d?: number | null;
-  windMax7d?: number | null;
-  et0Sum30?: number | null;
+  daily: (number | null)[];  // last 30 daily sums, oldest first (null preserves missing calendar slots)
+  kbdi: number | null;       // 0–800 Keetch-Byram Drought Index (60-day warm-up, also via 65-day NASA POWER fallback)
+  pfvi: number | null;       // 0–300 peatfr PFVI (weather-only mode without WT)
+  vpdMax7d: number | null;   // kPa, 7-day mean daily max VPD (null under NASA POWER fallback without RH_MIN)
+  tempMax7d: number | null;
+  rhMin7d: number | null;
+  windMax7d: number | null;
+  et0Sum30: number | null;
 }
 
 interface CellRisk {

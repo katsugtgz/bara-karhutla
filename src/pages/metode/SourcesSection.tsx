@@ -45,7 +45,10 @@ export function SourcesSection() {
                 </td>
                 <td>Hujan, suhu maks, RH min, angin, ET0, dan VPD (60 hari riwayat + prakiraan 7 hari)</td>
                 <td className="num">model diperbarui berkala; pipeline ini tiap 3 jam</td>
-                <td>CC BY 4.0 non-komersial. Menghitung KBDI, PFVI, VPD, hari kering, hujan 30 hari, serta proyeksi H+1–H+7.</td>
+                <td>
+                  API gratis dibatasi untuk penggunaan non-komersial (data dasar model &amp; ERA5 mengikuti CC BY 4.0
+                  dengan atribusi). Menghitung KBDI, PFVI, VPD, hari kering, hujan 30 hari, serta proyeksi H+1–H+7.
+                </td>
               </tr>
               <tr>
                 <td>

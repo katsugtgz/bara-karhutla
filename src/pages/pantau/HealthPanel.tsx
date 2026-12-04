@@ -14,10 +14,18 @@ function HealthRow({ rec }: { rec: SourceRecord }) {
   const count = rec.rows === null ? null : fmt.format(rec.rows);
   const unit = HEALTH_UNIT[rec.id] ?? 'titik';
   let detail: string;
-  if (rec.status === 'ok') detail = `${count} ${unit}, ${relativeId(rec.fetchedAt)}`;
-  else if (rec.status === 'empty') detail = `berkas kosong (0 ${unit}), ${relativeId(rec.fetchedAt)}`;
-  else if (rec.status === 'stale') detail = `gagal, memakai snapshot ${relativeId(rec.fetchedAt)}`;
-  else detail = 'gagal, tidak ada snapshot.';
+  if (rec.status === 'ok') {
+    detail =
+      count === null
+        ? `jumlah tidak tersedia, ${relativeId(rec.fetchedAt)}`
+        : `${count} ${unit}, ${relativeId(rec.fetchedAt)}`;
+  } else if (rec.status === 'empty') {
+    detail = `berkas kosong (0 ${unit}), ${relativeId(rec.fetchedAt)}`;
+  } else if (rec.status === 'stale') {
+    detail = `gagal, memakai snapshot ${relativeId(rec.fetchedAt)}`;
+  } else {
+    detail = 'gagal, tidak ada snapshot.';
+  }
   const dot = rec.status === 'ok' ? 'dot' : rec.status === 'empty' ? 'dot dot-empty' : 'dot dot-failed';
   return (
     <p className="health-row">

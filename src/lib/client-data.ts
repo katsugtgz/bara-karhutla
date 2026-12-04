@@ -49,12 +49,21 @@ export async function loadFetchLogLines(baseUrl: string, signal?: AbortSignal): 
   const res = await fetch(`${baseUrl}data/fetch-log.jsonl`, { signal });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const text = await res.text();
-  return text
-    .split('\n')
-    .filter((l) => l.trim())
-    .slice(-20)
-    .map((l) => JSON.parse(l) as MetodeLogLine);
+  const entries: MetodeLogLine[] = [];
+  for (const line of text.split('\n').filter((l) => l.trim()).slice(-20)) {
+    try {
+      const parsed = JSON.parse(line) as MetodeLogLine;
+      if (parsed && typeof parsed === 'object' && typeof parsed.generatedAt === 'string' && Array.isArray(parsed.sources)) {
+        entries.push(parsed);
+      }
+    } catch {
+      /* skip malformed JSONL line */
+    }
+  }
+  return entries;
 }
+
+const SEVEN_DAYS_MS = 7 * 86_400_000;
 
 export async function loadKisahBundle(baseUrl: string, signal?: AbortSignal): Promise<KisahBundle> {
   const historyP = fetchJson<HistoryFile>(`${baseUrl}data/history.json`, signal);
@@ -67,11 +76,13 @@ export async function loadKisahBundle(baseUrl: string, signal?: AbortSignal): Pr
   signal?.addEventListener('abort', onAbort, { once: true });
   const liveTimer = window.setTimeout(() => liveCtrl.abort(), 4000);
   const liveP = fetchJson<{ generatedAt?: string; hotspots?: unknown[] }>(`${baseUrl}data/live.json`, liveCtrl.signal)
-    .then((d) =>
-      Array.isArray(d.hotspots) && d.hotspots.length > 0
-        ? { generatedAt: d.generatedAt ?? null, hotspots: d.hotspots as LiveData['hotspots'] }
-        : null,
-    )
+    .then((d) => {
+      const ts = typeof d.generatedAt === 'string' ? Date.parse(d.generatedAt) : Number.NaN;
+      const fresh = !Number.isNaN(ts) && Date.now() - ts <= SEVEN_DAYS_MS;
+      return fresh && Array.isArray(d.hotspots) && d.hotspots.length > 0
+        ? { generatedAt: d.generatedAt!, hotspots: d.hotspots as LiveData['hotspots'] }
+        : null;
+    })
     .catch(() => null)
     .finally(() => {
       window.clearTimeout(liveTimer);

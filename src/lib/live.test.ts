@@ -194,14 +194,20 @@ describe('pickCompleteWindow + reduceWeather', () => {
 });
 
 describe('stale merge', () => {
+  const w0 = {
+    ...missingWeather(),
+    rain30: 41.5,
+    dryDays: 9,
+    daily: [0, 41.5],
+  };
   const prevCells = [
-    { id: 'kalteng:0:0', weather: { rain30: 41.5, dryDays: 9, daily: [0, 41.5] } },
+    { id: 'kalteng:0:0', weather: w0 },
     { id: 'riau:1:2', weather: missingWeather() },
   ];
 
   it('weather reused verbatim from snapshot, never zeroed', () => {
     const map = staleWeatherByCell(prevCells);
-    expect(map.get('kalteng:0:0')).toEqual({ rain30: 41.5, dryDays: 9, daily: [0, 41.5] });
+    expect(map.get('kalteng:0:0')).toEqual(w0);
     expect(map.get('missing')).toBeUndefined();
   });
 

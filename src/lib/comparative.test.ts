@@ -131,6 +131,7 @@ describe('parseBmkgForecast', () => {
   it('covers all 7 provinces in REGION_META with distinct BMKG codes', () => {
     const ids = Object.keys(REGION_META);
     expect(ids).toHaveLength(7);
+    expect(new Set(Object.values(REGION_META).map((m) => m.bmkgAdm4)).size).toBe(7);
     expect(REGION_META.kalbar.bmkgAdm4).toBe('61.71.01.1002');
   });
 });
@@ -204,5 +205,43 @@ describe('parsePetaBencanaReports', () => {
       status: 'confirmed',
     });
     expect(reports[1]!.regionId).toBeNull();
+  });
+
+  it('decodes quantized TopoJSON transform and GeoJSON FeatureCollection', () => {
+    const transformedTopo = {
+      result: {
+        transform: { scale: [0.001, 0.001], translate: [110, -5] },
+        objects: {
+          output: {
+            geometries: [
+              {
+                type: 'Point',
+                coordinates: [3900, 2800], // 110 + 3.9 = 113.9, -5 + 2.8 = -2.2
+                properties: { pkey: '201', created_at: '2026-12-04T01:00:00Z', title: 'Gambut berasap', status: 'confirmed' },
+              },
+            ],
+          },
+        },
+      },
+    };
+    const r1 = parsePetaBencanaReports(transformedTopo, 'haze', regions);
+    expect(r1).toHaveLength(1);
+    expect(r1[0]).toMatchObject({ pkey: '201', lat: -2.2, lon: 113.9, regionId: 'kalteng' });
+
+    const geojson = {
+      result: {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            geometry: { type: 'Point', coordinates: [113.9, -2.2] },
+            properties: { pkey: '301', created_at: '2026-12-04T02:00:00Z', title: 'Api semak', status: 'confirmed' },
+          },
+        ],
+      },
+    };
+    const r2 = parsePetaBencanaReports(geojson, 'fire', regions);
+    expect(r2).toHaveLength(1);
+    expect(r2[0]).toMatchObject({ pkey: '301', lat: -2.2, lon: 113.9, regionId: 'kalteng' });
   });
 });

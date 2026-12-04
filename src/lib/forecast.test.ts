@@ -56,6 +56,66 @@ describe('projectCellForecast7d', () => {
     expect(proj[1]!.rainMm).toBeNull();
     expect(proj[1]!.preFireScore).toBeNull();
   });
+
+  it('uses recentPrecip60 for multi-month wet spell continuity and survives bounded missing gaps (<4 days)', () => {
+    // 60 days of 0.1 mm/day = 6.0 mm cumulative (> 5.08 interception), whereas 30 days alone = 3.0 mm (< 5.08).
+    // Passing recentPrecip60 avoids re-applying the remaining 2.08 mm interception penalty to a 4 mm forecast shower.
+    const drizzle60 = Array(60).fill(0.1);
+    const with60 = projectCellForecast7d({
+      lastKbdi: 200,
+      lastPfvi: 80,
+      recentPrecip30: drizzle60.slice(-30),
+      recentPrecip60: drizzle60,
+      recentVpd7: Array(7).fill(1.3),
+      peatFraction: 0.4,
+      forecastDates: ['2026-12-05'],
+      forecastPrecip: [4.0],
+      forecastTempMax: [31],
+      forecastVpdMax: [1.2],
+    });
+    const only30 = projectCellForecast7d({
+      lastKbdi: 200,
+      lastPfvi: 80,
+      recentPrecip30: drizzle60.slice(-30),
+      recentVpd7: Array(7).fill(1.3),
+      peatFraction: 0.4,
+      forecastDates: ['2026-12-05'],
+      forecastPrecip: [4.0],
+      forecastTempMax: [31],
+      forecastVpdMax: [1.2],
+    });
+    expect(with60[0]!.kbdi!).toBeLessThan(only30[0]!.kbdi!);
+
+    // Bounded missing streak: day 2 missing -> day 3 recovers KBDI & PFVI; >=4 consecutive missing -> permanent null.
+    const gap1 = projectCellForecast7d({
+      lastKbdi: 300,
+      lastPfvi: 110,
+      recentPrecip30: Array(30).fill(0),
+      recentVpd7: Array(7).fill(1.6),
+      peatFraction: 0.5,
+      forecastDates: ['2026-12-05', '2026-12-06', '2026-12-07'],
+      forecastPrecip: [0, null, 0],
+      forecastTempMax: [33, null, 33],
+      forecastVpdMax: [1.8, null, 1.8],
+    });
+    expect(gap1[1]!.kbdi).toBeNull();
+    expect(gap1[2]!.kbdi).not.toBeNull();
+    expect(gap1[2]!.pfvi).not.toBeNull();
+
+    const gap4 = projectCellForecast7d({
+      lastKbdi: 300,
+      lastPfvi: 110,
+      recentPrecip30: Array(30).fill(0),
+      recentVpd7: Array(7).fill(1.6),
+      peatFraction: 0.5,
+      forecastDates: ['d1', 'd2', 'd3', 'd4', 'd5'],
+      forecastPrecip: [null, null, null, null, 0],
+      forecastTempMax: [null, null, null, null, 33],
+      forecastVpdMax: [null, null, null, null, 1.8],
+    });
+    expect(gap4[4]!.kbdi).toBeNull();
+    expect(gap4[4]!.pfvi).toBeNull();
+  });
 });
 
 describe('summarizeRegionForecast7d', () => {

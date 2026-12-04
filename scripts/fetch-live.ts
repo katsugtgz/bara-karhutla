@@ -71,7 +71,8 @@ const PETABENCANA = { id: 'petabencana', name: 'PetaBencana.id (laporan warga)' 
 
 const SIPONGI_LUAS_URL = 'https://opsroom.sipongidata.my.id/api/list/luas-kebakaran/provinsi?tahunAwal=2015&tahunAkhir=2026';
 const BMKG_URL = (adm4: string) => `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=${adm4}`;
-const PETABENCANA_URL = (disaster: 'fire' | 'haze') => `https://data.petabencana.id/reports?disaster=${disaster}&timeperiod=604800`;
+const PETABENCANA_URL = (disaster: 'fire' | 'haze') =>
+  `https://data.petabencana.id/reports?disaster=${disaster}&timeperiod=604800&geoformat=geojson`;
 
 const DATA = resolve(process.cwd(), 'public/data');
 const LIVE = resolve(DATA, 'live.json');
@@ -168,7 +169,8 @@ async function fetchNasaPowerFallback(
   generatedAt: string,
 ): Promise<{ record: SourceRecord; weatherByCell: Map<string, CellWeather> } | null> {
   const end = new Date(nowMs).toISOString().slice(0, 10).replace(/-/g, '');
-  const start = new Date(nowMs - 45 * 86_400_000).toISOString().slice(0, 10).replace(/-/g, '');
+  // Fetch 65 days so a 2–4 day NASA POWER NRT lag still leaves a full 60-day KBDI warm-up.
+  const start = new Date(nowMs - 65 * 86_400_000).toISOString().slice(0, 10).replace(/-/g, '');
   const byRegion = new Map<RegionId, CellWeather>();
   let sampleUrl = nasaPowerUrl(REGION_META.kalteng.center[0], REGION_META.kalteng.center[1], start, end);
 
@@ -473,30 +475,39 @@ async function main(): Promise<void> {
     }
     for (let i = 0; i < allCells.length; i++) {
       const d = parsed[i]?.daily;
-      const time = d?.time ?? [];
-      const precip = pickCompleteWindow(time, d?.precipitation_sum ?? [], todayJakarta, 60);
-      const tempMax = pickCompleteWindow(time, d?.temperature_2m_max ?? [], todayJakarta, 60);
-      const vpdMax = pickCompleteWindow(time, d?.vapour_pressure_deficit_max ?? [], todayJakarta, 60);
+      if (
+        !Array.isArray(d?.time) ||
+        d.time.length === 0 ||
+        !Array.isArray(d.precipitation_sum) ||
+        d.precipitation_sum.length === 0
+      ) {
+        throw new Error(`Open-Meteo tidak menyertakan deret harian pada sel ${allCells[i]!.id}`);
+      }
+      const time = d.time;
+      const precip = pickCompleteWindow(time, d.precipitation_sum, todayJakarta, 60);
+      const tempMax = pickCompleteWindow(time, d.temperature_2m_max ?? [], todayJakarta, 60);
+      const vpdMax = pickCompleteWindow(time, d.vapour_pressure_deficit_max ?? [], todayJakarta, 60);
       const w = reduceExtendedWeather({
         precip,
         tempMax,
-        rhMin: pickCompleteWindow(time, d?.relative_humidity_2m_min ?? [], todayJakarta, 60),
-        windMax: pickCompleteWindow(time, d?.wind_speed_10m_max ?? [], todayJakarta, 60),
-        et0: pickCompleteWindow(time, d?.et0_fao_evapotranspiration ?? [], todayJakarta, 60),
+        rhMin: pickCompleteWindow(time, d.relative_humidity_2m_min ?? [], todayJakarta, 60),
+        windMax: pickCompleteWindow(time, d.wind_speed_10m_max ?? [], todayJakarta, 60),
+        et0: pickCompleteWindow(time, d.et0_fao_evapotranspiration ?? [], todayJakarta, 60),
         vpdMax,
       });
       weatherByCell.set(allCells[i]!.id, w);
 
-      const fcPrecip = pickForecastWindow(time, d?.precipitation_sum ?? [], todayJakarta, 7);
-      const fcTemp = pickForecastWindow(time, d?.temperature_2m_max ?? [], todayJakarta, 7);
-      const fcVpd = pickForecastWindow(time, d?.vapour_pressure_deficit_max ?? [], todayJakarta, 7);
+      const fcPrecip = pickForecastWindow(time, d.precipitation_sum, todayJakarta, 7);
+      const fcTemp = pickForecastWindow(time, d.temperature_2m_max ?? [], todayJakarta, 7);
+      const fcVpd = pickForecastWindow(time, d.vapour_pressure_deficit_max ?? [], todayJakarta, 7);
       if (fcPrecip.dates.length > 0) {
         forecastByCell.set(
           allCells[i]!.id,
           projectCellForecast7d({
-            lastKbdi: w.kbdi ?? null,
-            lastPfvi: w.pfvi ?? null,
+            lastKbdi: w.kbdi,
+            lastPfvi: w.pfvi,
             recentPrecip30: precip.slice(-30),
+            recentPrecip60: precip,
             recentVpd7: vpdMax.slice(-7),
             peatFraction: allCells[i]!.peatFraction ?? null,
             forecastDates: fcPrecip.dates,
@@ -540,9 +551,45 @@ async function main(): Promise<void> {
       });
       results.push({ hotspots: [], weatherByCell, record: fallback.record });
     } else {
-      const reused = reusePrevLive(prev, OPEN_METEO.id);
-      if (reused.record && reused.weatherByCell.size > 0) {
-        weatherByCell = reused.weatherByCell;
+      const reusedOm = reusePrevLive(prev, OPEN_METEO.id);
+      const reusedPower = reusePrevLive(prev, NASA_POWER.id);
+      const omRec = reusedOm.record && reusedOm.record.fetchedAt !== null && reusedOm.record.status !== 'failed' ? reusedOm.record : null;
+      const pwrRec = reusedPower.record && reusedPower.record.fetchedAt !== null && reusedPower.record.status !== 'failed' ? reusedPower.record : null;
+      const preferPower =
+        pwrRec !== null &&
+        (omRec === null || Date.parse(pwrRec.fetchedAt!) >= Date.parse(omRec.fetchedAt!));
+
+      if (preferPower && pwrRec && reusedPower.weatherByCell.size > 0) {
+        weatherByCell = reusedPower.weatherByCell;
+        results.push({
+          hotspots: [],
+          record: {
+            id: OPEN_METEO.id,
+            name: OPEN_METEO.name,
+            url: urls[0] ?? omBase,
+            status: 'failed',
+            fetchedAt: prevRec(OPEN_METEO.id)?.fetchedAt ?? null,
+            attemptedAt: generatedAt,
+            rows: null,
+            error: `pengambilan gagal (${String(err)}), cadangan NASA POWER terbaru juga gagal`,
+          },
+        });
+        results.push({
+          hotspots: [],
+          weatherByCell,
+          record: {
+            id: NASA_POWER.id,
+            name: NASA_POWER.name,
+            url: pwrRec.url,
+            status: 'stale',
+            fetchedAt: pwrRec.fetchedAt,
+            attemptedAt: generatedAt,
+            rows: pwrRec.rows ?? reusedPower.weatherByCell.size,
+            error: 'pengambilan gagal, memakai snapshot NASA POWER sebelumnya',
+          },
+        });
+      } else if (omRec && reusedOm.weatherByCell.size > 0) {
+        weatherByCell = reusedOm.weatherByCell;
         results.push({
           hotspots: [],
           weatherByCell,
@@ -551,9 +598,9 @@ async function main(): Promise<void> {
             name: OPEN_METEO.name,
             url: urls[0] ?? omBase,
             status: 'stale',
-            fetchedAt: reused.record.fetchedAt,
+            fetchedAt: omRec.fetchedAt,
             attemptedAt: generatedAt,
-            rows: reused.weatherByCell.size,
+            rows: reusedOm.weatherByCell.size,
             error: `pengambilan gagal (${String(err)}), memakai snapshot sebelumnya`,
           },
         });

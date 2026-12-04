@@ -6,7 +6,7 @@ export const NASA_POWER_BASE = 'https://power.larc.nasa.gov/api/temporal/daily/p
 /** Build NASA POWER Agroclimatology daily endpoint URL for one coordinate and YYYYMMDD range. */
 export function nasaPowerUrl(lon: number, lat: number, startYmd: string, endYmd: string): string {
   const params = new URLSearchParams({
-    parameters: 'PRECTOTCORR,T2M_MAX,RH2M,WS10M',
+    parameters: 'PRECTOTCORR,T2M_MAX,WS10M_MAX',
     community: 'AG',
     longitude: String(lon),
     latitude: String(lat),
@@ -22,8 +22,7 @@ interface PowerPayload {
     parameter?: {
       PRECTOTCORR?: Record<string, number>;
       T2M_MAX?: Record<string, number>;
-      RH2M?: Record<string, number>;
-      WS10M?: Record<string, number>;
+      WS10M_MAX?: Record<string, number>;
     };
   };
 }
@@ -33,7 +32,8 @@ const cleanPowerVal = (v: number | undefined): number | null =>
 
 /**
  * Parse NASA POWER JSON into CellWeather. Strips -999 NRT lag days from the tail
- * (never fabricates zero), converts WS10M m/s → km/h, and computes KBDI + VPD.
+ * (never fabricates zero), converts WS10M_MAX m/s → km/h, and computes KBDI + PFVI.
+ * NASA POWER lacks daily minimum RH, so rhMin7d and vpdMax7d remain explicitly null.
  */
 export function parseNasaPowerWeather(json: unknown): CellWeather {
   if (!json || typeof json !== 'object') {
@@ -53,11 +53,10 @@ export function parseNasaPowerWeather(json: unknown): CellWeather {
   const windowDates = dates.slice(-60);
   const precip = windowDates.map((d) => cleanPowerVal(params.PRECTOTCORR![d]));
   const tempMax = windowDates.map((d) => cleanPowerVal(params.T2M_MAX![d]));
-  const rhMin = windowDates.map((d) => cleanPowerVal(params.RH2M?.[d]));
   const windMax = windowDates.map((d) => {
-    const ms = cleanPowerVal(params.WS10M?.[d]);
+    const ms = cleanPowerVal(params.WS10M_MAX?.[d]);
     return ms === null ? null : Math.round(ms * 3.6 * 10) / 10;
   });
 
-  return reduceExtendedWeather({ precip, tempMax, rhMin, windMax });
+  return reduceExtendedWeather({ precip, tempMax, windMax });
 }

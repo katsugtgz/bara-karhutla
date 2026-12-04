@@ -107,8 +107,37 @@ describe('evaluateBacktestSeries', () => {
     const v1 = agg.find((m) => m.model === 'bara-v1')!;
     expect(v1.episodesTotal).toBe(3);
     expect(v1.episodesDetected).toBe(3);
-    expect(v1.medianLeadDays).toBe(4);
+    expect(agg.find((m) => m.model === 'bara-v1')!.medianLeadDays).toBe(4);
     expect(v1.maxLeadDays).toBe(6);
+  });
+
+  it('excludes right-censored trailing warnings from falseAlarmDays/warningDays and left-censored boundary leads', () => {
+    // Episode 1 at day 2 with continuous warnings from day 0 (onset < 14 && lead === onset -> left-censored).
+    // Episode 2 at day 22 with exact 3-day lead (uncensored; day 22 + horizon 7 = 29 < 30).
+    // Warning on last 5 days (days 25..29 in a 30-day series, within falseAlarmHorizonDays=7 -> right-censored).
+    const days = Array.from({ length: 30 }, (_, i) => {
+      const fire = i === 2 || i === 22;
+      const warn = i <= 2 || (i >= 19 && i <= 22) || i >= 25;
+      return {
+        date: `2015-07-${String(i + 1).padStart(2, '0')}`,
+        hotspots: fire ? 80 : 0,
+        models: {
+          'baseline-hotspot': fire ? 80 : 0,
+          'bara-v0': warn ? 60 : 10,
+          'bara-v1': warn ? 60 : 10,
+          'bara-v1-prefire': warn ? 60 : 10,
+          'peatfr-pfvi': warn ? 60 : 10,
+        },
+      };
+    });
+
+    const v1 = evaluateBacktestSeries(days, BACKTEST_CONFIG).find((m) => m.model === 'bara-v1')!;
+    expect(v1.episodesDetected).toBe(2);
+    // Only uncensored episode 2 lead (3 days) enters medianLeadDays
+    expect(v1.medianLeadDays).toBe(3);
+    // Days 0..2 and 19..22 all precede fire within 7d; days 25..29 are right-censored so excluded!
+    expect(v1.warningDays).toBe(7);
+    expect(v1.falseAlarmDays).toBe(0);
   });
 });
 

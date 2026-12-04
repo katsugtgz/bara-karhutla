@@ -152,6 +152,8 @@ describe('computeStationPfviSeries & fitStationPfvi (Mode A Nelder-Mead calibrat
 
     expect(fit.mode).toBe('station-calibrated');
     expect(fit.pfvi).toHaveLength(30);
+    expect(fit.params.aH).toBeGreaterThan(0);
+    expect(fit.params.bH).toBeGreaterThan(0);
     expect(fit.params.n).toBeGreaterThan(1.01);
     expect(fit.params.alpha).toBeGreaterThan(0);
     expect(fit.rmse).toBeLessThan(5);
@@ -159,6 +161,10 @@ describe('computeStationPfviSeries & fitStationPfvi (Mode A Nelder-Mead calibrat
     expect(fit.latest).toBeLessThanOrEqual(300);
     expect(fit.cls).toBe(classifyPfvi(fit.latest));
     expect(fit.attribution).toEqual(PEATFR_ATTRIBUTION);
+
+    expect(() =>
+      computeStationPfviSeries([-0.4, -0.5], [60], [0, 0], [32, 32], trueParams),
+    ).toThrow(RangeError);
   });
 
   it('supports linear imputation when impute=true and rejects nulls or mismatched inputs cleanly', () => {

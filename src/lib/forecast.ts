@@ -8,6 +8,8 @@ export interface CellForecastInput {
   lastKbdi: number | null;
   lastPfvi: number | null;
   recentPrecip30: (number | null)[];
+  /** Full 60-day history (when available) so >30-day wet spells keep accurate KBDI wetAccumMm state. */
+  recentPrecip60?: (number | null)[];
   recentVpd7: (number | null)[];
   peatFraction: number | null;
   forecastDates: string[];
@@ -37,13 +39,15 @@ export function projectCellForecast7d(input: CellForecastInput): ForecastDay[] {
   const n = Math.min(input.forecastDates.length, input.forecastPrecip.length, input.forecastTempMax.length);
   if (n === 0) return [];
 
+  const warmPrecip = input.recentPrecip60 ?? input.recentPrecip30;
   let kbdiState: KbdiState | null =
     input.lastKbdi === null || !Number.isFinite(input.lastKbdi)
       ? null
-      : { q: clamp(input.lastKbdi, 0, 800), wetAccumMm: initialWetAccum(input.recentPrecip30) };
+      : { q: clamp(input.lastKbdi, 0, 800), wetAccumMm: initialWetAccum(warmPrecip) };
   let pfviState: number | null =
     input.lastPfvi === null || !Number.isFinite(input.lastPfvi) ? null : clamp(input.lastPfvi, 0, 300);
-  let prevRain: number | null = input.recentPrecip30.at(-1) ?? null;
+  let prevRain: number | null = warmPrecip.at(-1) ?? null;
+  let missingStreak = 0;
 
   const precipHistory = [...input.recentPrecip30];
   const vpdHistory = [...input.recentVpd7];
@@ -63,12 +67,19 @@ export function projectCellForecast7d(input: CellForecastInput): ForecastDay[] {
     vpdHistory.push(vpdVal);
 
     if (rainMm === null || tempMaxC === null) {
-      kbdiState = null;
-      pfviState = null;
+      missingStreak++;
       prevRain = null;
+      if (missingStreak >= 4) {
+        kbdiState = null;
+        pfviState = null;
+      } else if (kbdiState !== null) {
+        kbdiState = { q: kbdiState.q, wetAccumMm: 0 };
+      }
       out.push({ date, rainMm, tempMaxC, kbdi: null, pfvi: null, preFireScore: null });
       continue;
     }
+
+    missingStreak = 0;
 
     let kbdi: number | null = null;
     if (kbdiState !== null) {

@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { InMemoryTransport } from '@modelcontextprotocol/server';
@@ -7,6 +7,7 @@ import { MANDATORY_CAVEAT } from '../src/lib/digest.ts';
 import { PEATFR_ATTRIBUTION, classifyPfvi, computeStationPfviSeries } from '../src/lib/peatfr.ts';
 import { scoreCell } from '../src/lib/risk.ts';
 import type { BacktestReport, HistoryFile, LiveData, RegionsFile } from '../src/lib/types.ts';
+import { loadFetchLog } from './loader.ts';
 import { createBaraMcpServer, type McpDeps } from './tools.ts';
 
 const sampleLive: LiveData = {
@@ -36,6 +37,8 @@ const sampleLive: LiveData = {
   hotspots: [
     { lat: -2.2, lon: 113.8, t: '2026-12-04T01:00:00Z', sat: 'N20', conf: 'h', frp: 45.2, src: 'firms-viirs-noaa20' },
     { lat: -2.201, lon: 113.801, t: '2026-12-04T01:10:00Z', sat: 'N20', conf: 'n', frp: 12.1, src: 'firms-viirs-noaa20' },
+    // Inside kalteng:0:0 cell bbox [113.5..-2.5..114.0..-2.0] but outside kalteng non-rectangular polygon cutout:
+    { lat: -2.45, lon: 113.95, t: '2026-12-04T01:15:00Z', sat: 'N20', conf: 'h', frp: 28.0, src: 'firms-viirs-noaa20' },
     { lat: -2.25, lon: 113.85, t: '2026-12-03T01:00:00Z', sat: 'N20', conf: 'l', frp: 3.1, src: 'firms-viirs-noaa20' },
   ],
   cells: [
@@ -45,7 +48,18 @@ const sampleLive: LiveData = {
       bbox: [113.5, -2.5, 114.0, -2.0],
       hotspots24h: 1,
       hotspots7d: 1,
-      weather: { rain30: 12, dryDays: 11, daily: [0, 0], kbdi: 520, vpdMax7d: 1.9 },
+      weather: {
+        rain30: 12,
+        dryDays: 11,
+        daily: [0, 0],
+        kbdi: 520,
+        vpdMax7d: 1.9,
+        tempMax7d: 33.2,
+        rhMin7d: 52,
+        windMax7d: 11,
+        et0Sum30: 130,
+        pfvi: 165,
+      },
       peatFraction: 0.72,
       score: 65,
       preFireScore: 76,
@@ -94,7 +108,20 @@ const sampleRegions: RegionsFile = {
     {
       id: 'kalteng',
       name: 'Kalimantan Tengah',
-      geometry: { type: 'Polygon', coordinates: [[[113.5, -2.5], [114, -2.5], [114, -2], [113.5, -2], [113.5, -2.5]]] },
+      geometry: {
+        type: 'Polygon',
+        coordinates: [
+          [
+            [113.5, -2.5],
+            [113.9, -2.5],
+            [113.9, -2.35],
+            [114.0, -2.35],
+            [114.0, -2.0],
+            [113.5, -2.0],
+            [113.5, -2.5],
+          ],
+        ],
+      },
       cells: [{ id: 'kalteng:0:0', row: 0, col: 0, bbox: [113.5, -2.5, 114.0, -2.0], center: [113.75, -2.25], peatFraction: 0.72 }],
     },
   ],
@@ -248,6 +275,9 @@ describe('Bara MCP server tools', () => {
     const res = await callMcpTool(makeDeps(join(dir, 'a.jsonl')), 'bara_compute_risk_score', input);
     const data = JSON.parse(res.content[0]!.text);
     expect(data.result).toEqual(scoreCell(input));
+    expect(data.provenance?.status).toBe('dihitung');
+    expect(data.provenance?.source).toBeTruthy();
+    expect(data.provenance?.computedAt).toBeTruthy();
     expect(data.caveat).toBe(MANDATORY_CAVEAT);
   });
 
@@ -277,6 +307,7 @@ describe('Bara MCP server tools', () => {
     expect(dryData.latest).toBeGreaterThan(200);
     expect(dryData.cls).toBe(classifyPfvi(dryData.latest));
     expect(dryData.attribution).toEqual(PEATFR_ATTRIBUTION);
+    expect(dryData.provenance?.status).toBe('dihitung');
     expect(dryData.caveat).toBe(MANDATORY_CAVEAT);
 
     const rainMm = Array.from({ length: 20 }, (_, i) => (i === 10 ? 15 : 0));
@@ -334,9 +365,45 @@ describe('Bara MCP server tools', () => {
     expect(payload.imputedCounts.soilMoisturePct).toBe(1);
     expect(payload.pfvi).toHaveLength(6);
     expect(payload.attribution).toEqual(PEATFR_ATTRIBUTION);
+    expect(payload.provenance?.status).toBe('dihitung');
     expect(payload.caveat).toBe(MANDATORY_CAVEAT);
 
     const errRes = await callMcpTool(deps, 'bara_calibrate_station_csv', { csvText: 'tanggal,rain\n1,0' });
     expect(errRes.isError).toBe(true);
+  });
+
+  it('audits schema-invalid boundary calls and skips malformed lines in loadFetchLog', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'bara-mcp-'));
+    dirs.push(dir);
+    const auditPath = join(dir, 'audit.jsonl');
+    const deps = makeDeps(auditPath);
+
+    // Invalid schema (rainMm empty violates .min(1)) — rejected by SDK validateToolInput before runAudited!
+    const badSchemaRes = await callMcpTool(deps, 'bara_compute_peatfr_pfvi', { rainMm: [], tempMaxC: [] });
+    expect(badSchemaRes.isError).toBe(true);
+    const entries = readFileSync(auditPath, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    expect(entries).toHaveLength(1);
+    expect(entries[0].tool).toBe('bara_compute_peatfr_pfvi');
+    expect(entries[0].ok).toBe(false);
+    expect(entries[0].error).toMatch(/Invalid|validation/i);
+
+    // Corrupt fetch-log.jsonl resilience
+    const prevDir = process.env.BARA_DATA_DIR;
+    process.env.BARA_DATA_DIR = dir;
+    try {
+      writeFileSync(
+        join(dir, 'fetch-log.jsonl'),
+        [
+          JSON.stringify({ generatedAt: '2026-12-04T02:00:00Z', sources: [] }),
+          '{"truncated": ',
+          JSON.stringify({ generatedAt: '2026-12-04T05:00:00Z', sources: [] }),
+        ].join('\n'),
+      );
+      const logs = await loadFetchLog();
+      expect(logs).toHaveLength(2);
+    } finally {
+      if (prevDir === undefined) delete process.env.BARA_DATA_DIR;
+      else process.env.BARA_DATA_DIR = prevDir;
+    }
   });
 });

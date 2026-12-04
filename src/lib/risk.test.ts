@@ -219,6 +219,10 @@ describe('summarizeRegion', () => {
       kbdi: extra?.kbdi ?? 200,
       pfvi: extra?.pfvi ?? 90,
       vpdMax7d: extra?.vpd ?? 1.4,
+      tempMax7d: null,
+      rhMin7d: null,
+      windMax7d: null,
+      et0Sum30: null,
     },
   });
 
@@ -277,7 +281,18 @@ describe('summarizeRegion', () => {
         hotspots24h: 0,
         hotspots7d: 0,
         peatFraction: null,
-        weather: { rain30: null, dryDays: null, daily: [], kbdi: null, vpdMax7d: null },
+        weather: {
+          rain30: null,
+          dryDays: null,
+          daily: [],
+          kbdi: null,
+          vpdMax7d: null,
+          tempMax7d: null,
+          rhMin7d: null,
+          windMax7d: null,
+          et0Sum30: null,
+          pfvi: null,
+        },
       },
     ]);
     expect(s.score).toBeNull();
@@ -298,7 +313,18 @@ describe('summarizeRegion hotspot totals', () => {
     confidence: 'tinggi' as const,
     hotspots24h: h,
     hotspots7d: h,
-    weather: { rain30: 100, dryDays: 1, daily: [] },
+    weather: {
+      rain30: 100,
+      dryDays: 1,
+      daily: [],
+      kbdi: null,
+      vpdMax7d: null,
+      tempMax7d: null,
+      rhMin7d: null,
+      windMax7d: null,
+      et0Sum30: null,
+      pfvi: null,
+    },
   });
   it('sums known counts', () => {
     expect(summarizeRegion([cell(2), cell(3)]).hotspots24h).toBe(5);

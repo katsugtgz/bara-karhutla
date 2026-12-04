@@ -226,6 +226,13 @@ export function computeStationPfviSeries(
   clampOutput = true,
 ): number[] {
   const len = waterTableM.length;
+  if (
+    soilMoisturePct.length !== len ||
+    rainMm.length !== len ||
+    tempMaxC.length !== len
+  ) {
+    throw new RangeError('All station series (waterTableM, soilMoisturePct, rainMm, tempMaxC) must have the same length');
+  }
   if (len === 0) return [];
   const annualRainMm = opts.annualRainMm ?? 3000;
   const dt = opts.dt ?? 1;
@@ -390,7 +397,7 @@ export function fitStationPfvi(input: FitStationPfviInput): FitStationPfviResult
     if (!Number.isFinite(aH) || !Number.isFinite(bH) || !Number.isFinite(n) || !Number.isFinite(alpha)) {
       return Number.POSITIVE_INFINITY;
     }
-    if (n <= 1.01 || n > 8 || alpha <= 1e-4 || alpha > 20 || Math.abs(aH) > 50 || Math.abs(bH) > 2) {
+    if (aH <= 0 || aH > 50 || bH <= 0 || bH > 2 || n <= 1.01 || n > 8 || alpha <= 1e-4 || alpha > 20) {
       return Number.POSITIVE_INFINITY;
     }
     const pred = computeStationPfviSeries(

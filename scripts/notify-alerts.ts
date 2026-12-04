@@ -20,8 +20,17 @@ import {
 import type { DigestFile } from '../src/lib/types.ts';
 
 const DATA = resolve(process.cwd(), 'public/data');
+const DIST_DATA = resolve(process.cwd(), 'dist/data');
 const DIGEST_PATH = resolve(DATA, 'digest.json');
 const STATE_PATH = resolve(DATA, 'alert-state.json');
+
+function persistAlertState(state: AlertState): void {
+  const json = JSON.stringify(state);
+  writeFileSync(STATE_PATH, json);
+  if (existsSync(DIST_DATA)) {
+    writeFileSync(resolve(DIST_DATA, 'alert-state.json'), json);
+  }
+}
 
 async function loadPrevState(remoteUrl?: string): Promise<AlertState> {
   const tryParse = (txt: string): AlertState | null => {
@@ -66,7 +75,7 @@ async function main() {
 
   if (due.length === 0) {
     const nextState = applySentAlerts(prevState, [], nowIso, digest);
-    if (!dryRun) writeFileSync(STATE_PATH, JSON.stringify(nextState));
+    if (!dryRun) persistAlertState(nextState);
     console.log(`notify-alerts: tidak ada provinsi kelas tinggi/sangat-tinggi yang perlu dikirim (${dryRun ? 'dry-run' : 'state diperbarui'}).`);
     return;
   }
@@ -76,18 +85,27 @@ async function main() {
   const webhookUrl = process.env.ALERT_WEBHOOK_URL?.trim() || '';
   const webhookSecret = process.env.ALERT_WEBHOOK_SECRET?.trim() || '';
 
-  if (dryRun || (!tgToken && !webhookUrl)) {
+  const telegramActive = Boolean(tgToken && tgChat);
+  const webhookActive = Boolean(webhookUrl && webhookSecret);
+  if ((tgToken && !tgChat) || (!tgToken && tgChat)) {
+    console.error('notify-alerts: Telegram dilewati karena TELEGRAM_BOT_TOKEN dan TELEGRAM_CHAT_ID wajib keduanya diisi.');
+  }
+  if (webhookUrl && !webhookSecret) {
+    console.error('notify-alerts: Webhook dilewati karena ALERT_WEBHOOK_SECRET wajib diisi untuk tanda tangan HMAC-SHA256.');
+  }
+
+  if (dryRun || (!telegramActive && !webhookActive)) {
     console.log(`notify-alerts (${dryRun ? 'dry-run' : 'tanpa kanal aktif'}): ${due.length} peringatan siap:`);
     for (const d of due) {
       console.log(`--- [${d.reason}] ${d.region.id} ---\n${buildTelegramAlertText(d.region, digest)}`);
     }
-    if (!dryRun) writeFileSync(STATE_PATH, JSON.stringify(applySentAlerts(prevState, [], nowIso, digest)));
+    if (!dryRun) persistAlertState(applySentAlerts(prevState, [], nowIso, digest));
     return;
   }
 
   const succeeded = new Set<AlertDecision>();
 
-  if (tgToken && tgChat) {
+  if (telegramActive) {
     for (const d of due) {
       try {
         const res = await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
@@ -108,14 +126,15 @@ async function main() {
     }
   }
 
-  if (webhookUrl) {
+  if (webhookActive) {
     try {
       const body = JSON.stringify(buildWebhookPayload(due.map((d) => d.region), digest));
-      const headers: Record<string, string> = { 'content-type': 'application/json' };
-      if (webhookSecret) headers['x-bara-signature-256'] = signWebhookBody(body, webhookSecret);
       const res = await fetch(webhookUrl, {
         method: 'POST',
-        headers,
+        headers: {
+          'content-type': 'application/json',
+          'x-bara-signature-256': signWebhookBody(body, webhookSecret),
+        },
         body,
         signal: AbortSignal.timeout(15_000),
       });
@@ -127,7 +146,7 @@ async function main() {
   }
 
   const nextState = applySentAlerts(prevState, [...succeeded], nowIso, digest);
-  writeFileSync(STATE_PATH, JSON.stringify(nextState));
+  persistAlertState(nextState);
   console.log(`notify-alerts: ${succeeded.size}/${due.length} peringatan terkirim.`);
 }
 

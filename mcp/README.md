@@ -1,6 +1,6 @@
 # Bara MCP Server
 
-Server Model Context Protocol (MCP) berbasis stdio yang membungkus data pantauan live Bara, kalkulator risiko deterministik `src/lib/risk.ts`, indeks PFVI `peatfr` (`src/lib/peatfr.ts`, lisensi MIT oleh Dr. Adilan Widyawan Mahdiyasa, ITB dkk.), dan konteks historis/backtest secara terstruktur dengan aturan wajib: setiap respons membawa sumber, timestamp, status verifikasi, nilai `null` apa adanya (tidak pernah nol palsu), dan peringatan bahwa titik panas satelit bukan kebakaran terkonfirmasi.
+Server Model Context Protocol (MCP) berbasis stdio yang membungkus data pantauan live Bara, kalkulator risiko deterministik `src/lib/risk.ts`, indeks PFVI `peatfr` (`src/lib/peatfr.ts`, lisensi MIT oleh Dr. Adilan Widyawan Mahdiyasa, ITB dkk.), dan konteks historis/backtest secara terstruktur. Respons data live/historis menyertakan sumber dan timestamp, respons komputasi menyertakan `provenance` (`source`, `computedAt`, `status: "dihitung"`), nilai `null` dipertahankan apa adanya (tidak pernah nol palsu), dan setiap respons menyertakan peringatan bahwa titik panas satelit bukan kebakaran terkonfirmasi.
 
 ## Cara Menjalankan
 

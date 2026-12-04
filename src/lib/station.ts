@@ -90,7 +90,7 @@ export function parseStationCsv(csvText: string, opts: ParseStationCsvOptions = 
   const wtIdx = findColumnIndex(headers, ['tma', 'wt', 'water_table', 'water_table_m', 'water_table_cm', 'tinggi_muka_air', 'muka_air', 'gwl']);
   const smIdx = findColumnIndex(headers, ['kelembapan_tanah', 'sm', 'soil_moisture', 'soil_moisture_pct', 'kadar_air']);
   const rfIdx = findColumnIndex(headers, ['hujan', 'rf', 'rain', 'rain_mm', 'precip', 'curah_hujan', 'ch']);
-  const tempIdx = findColumnIndex(headers, ['suhu', 'suhu_maks', 'temp', 'temp_max', 'temperature', 't_max']);
+  const tempIdx = findColumnIndex(headers, ['suhu_maks', 'temp_max', 't_max', 'tmax', 'suhu_max', 'suhu', 'temp', 'temperature']);
 
   if (wtIdx === -1 || smIdx === -1 || rfIdx === -1 || tempIdx === -1) {
     throw new Error(
@@ -121,10 +121,18 @@ export function parseStationCsv(csvText: string, opts: ParseStationCsvOptions = 
     detectedUnit = mode;
   } else if (wtHeader.endsWith('_cm') || wtHeader === 'cm') {
     detectedUnit = 'cm';
+  } else if (wtHeader.endsWith('_m') || wtHeader === 'm') {
+    detectedUnit = 'm';
   } else {
     const absValid = rawWt.filter((v): v is number => v !== null && Number.isFinite(v)).map(Math.abs);
-    if (absValid.length > 0 && percentile(absValid, 50) > 5) {
-      detectedUnit = 'cm';
+    if (absValid.length > 0) {
+      if (percentile(absValid, 50) > 5) {
+        detectedUnit = 'cm';
+      } else {
+        throw new Error(
+          'Satuan tinggi muka air ambigu (median <= 5 tanpa label _m/_cm). Tandai header kolom (tma_m atau tma_cm) atau atur waterTableUnit.',
+        );
+      }
     }
   }
 

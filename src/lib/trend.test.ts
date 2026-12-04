@@ -8,6 +8,7 @@ describe('parseTrendJsonl', () => {
         generatedAt: '2026-12-03T12:00:00Z',
         regions: [{ id: 'kalteng', score: 34, cls: 'sedang', hotspots24h: 12, kbdi: 210, pfvi: 75.5 }],
       }),
+      'null',
       '{"broken": ',
       JSON.stringify({
         generatedAt: '2026-12-02T09:00:00Z',

@@ -33,10 +33,9 @@ const SIPONGI_LUAS_URL = 'https://sipongi.gakkum.kehutanan.go.id/indikasi-luas-k
 export const sources = {
   klhkDuaDasawarsa: {
     name: 'Ringkasan laporan KLHK "Dua Dasawarsa Pemantauan Karhutla" (2006–2014)',
-    url: 'https://sipongi.gakkum.kehutanan.go.id/indikasi-luas-kebakaran',
     period: '2006–2014',
     status: 'belum diverifikasi',
-    note: 'Diambil dari ringkasan pencarian publikasi KLHK; PDF penuh belum diverifikasi langsung.',
+    note: 'Diambil dari ringkasan pencarian publikasi KLHK; PDF primer penuh belum diverifikasi langsung.',
   },
   sipongiResmi: {
     name: 'SiPongi (Kementerian Kehutanan)',

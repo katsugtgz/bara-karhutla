@@ -15,12 +15,12 @@ export function LegendBox({ wide, hotspotWindow, showPeat, showReports }: Legend
       <p className="legend-head">Risiko per sel 0,5°</p>
       {(['rendah', 'sedang', 'tinggi', 'sangat-tinggi'] as const).map((cls) => (
         <div className="legend-row" key={cls}>
-          <span className={`swatch ${SKY_CLASS[cls]}`} style={{ background: `var(--sky-${SKY_NUM[cls]})` }} />
+          <span className={`swatch ${SKY_CLASS[cls]}`} style={{ backgroundColor: `var(--sky-${SKY_NUM[cls]})` }} />
           <span>{SKY_CLASS_WORD[cls]}</span>
         </div>
       ))}
       <div className="legend-row">
-        <span className="swatch sky-hatch" style={{ background: 'var(--sky-0)' }} />
+        <span className="swatch sky-hatch" style={{ backgroundColor: 'var(--sky-0)' }} />
         <span>tanpa data</span>
       </div>
       <p className="legend-head">Titik panas &amp; lapisan</p>

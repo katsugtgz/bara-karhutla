@@ -10,7 +10,10 @@ Bara mengintegrasikan algoritma serta data terbuka berikut dengan mematuhi lisen
 - **Penerapan di Bara:** Diterjemahkan ke TypeScript murni di `src/lib/peatfr.ts` (fungsi faktor kekeringan `DF`, intersepsi hujan `RF`, faktor muka air van Genuchten `WTF`, optimisasi Nelder-Mead, serta klasifikasi PFVI 0–300) dengan kredit eksplisit di `/`, `/metode/#kredit`, tool MCP `bara_compute_peatfr_pfvi`, dan `public/data/backtest.json`.
 
 ```text
-MIT License (mellygsln/peatfr)
+MIT License (mellygsln/peatfr — DESCRIPTION declares License: MIT)
+
+Copyright (c) mellygsln/peatfr authors: Melly, Dr. Adilan Widyawan Mahdiyasa,
+Udjianna Sekteria Pasaribu, Muh. Taufik, dan Bagus Putra Muljadi
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -36,7 +39,7 @@ SOFTWARE.
 ## 2. Data Terbuka & Peta Dasar
 
 - **NASA FIRMS** (VIIRS S-NPP, NOAA-20, NOAA-21, dan arsip MODIS C6.1) — Domain publik / NASA Earth Science Open Data (<https://firms.modaps.eosdis.nasa.gov/>).
-- **Open-Meteo** Forecast API & Historical Weather API (ERA5) — CC BY 4.0 untuk penggunaan non-komersial (<https://open-meteo.com/>).
+- **Open-Meteo** Forecast API & Historical Weather API — Penggunaan API gratis dibatasi untuk tujuan non-komersial sesuai ketentuan Open-Meteo (<https://open-meteo.com/en/terms>); data iklim dasar Copernicus/ERA5 berlisensi CC BY 4.0 dengan atribusi (<https://open-meteo.com/>).
 - **NASA POWER** Agroclimatology Daily API — Domain publik / NASA Earth Science (<https://power.larc.nasa.gov/>).
 - **Global Forest Watch — Global Peatland Extent v20230315** (WRI / CIFOR) — CC BY 4.0 (<https://data.globalforestwatch.org/>).
 - **BMKG**, **SiPongi (Kementerian Kehutanan RI)**, dan **PetaBencana.id** — Sumber pembanding publik resmi & laporan warga.

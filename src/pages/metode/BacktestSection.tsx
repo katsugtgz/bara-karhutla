@@ -137,6 +137,18 @@ function BacktestTables({ report, btSource }: { report: BacktestReport; btSource
         dengan luas indikatif terbakar resmi SiPongi/KLHK. Kalibrasi ambang di tiap daerah tetap memerlukan tinjauan ahli
         dan pengalaman petugas lapangan.
       </p>
+      {report.sources.length > 0 ? (
+        <ul className="sourced-meta">
+          {report.sources.map((src) => (
+            <li key={src.name}>
+              <a href={src.url} target="_blank" rel="noopener noreferrer">
+                {src.name}
+              </a>
+              {src.note ? ` — ${src.note}` : ''}
+            </li>
+          ))}
+        </ul>
+      ) : null}
     </>
   );
 }

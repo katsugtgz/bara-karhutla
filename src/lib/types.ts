@@ -28,14 +28,14 @@ export interface Hotspot {
 export interface CellWeather {
   rain30: number | null; // mm, sum of last 30 complete days
   dryDays: number | null; // consecutive days ending yesterday with precip < 1 mm
-  daily: number[]; // last 30 daily precip sums, oldest first
-  kbdi?: number | null; // 0–800 Keetch-Byram Drought Index
-  vpdMax7d?: number | null; // kPa, 7-day mean daily max VPD
-  tempMax7d?: number | null; // °C, 7-day mean daily max temperature
-  rhMin7d?: number | null; // %, 7-day mean daily min relative humidity
-  windMax7d?: number | null; // km/h, 7-day mean daily max wind
-  et0Sum30?: number | null; // mm, 30-day ET0 sum
-  pfvi?: number | null; // 0–300 peatfr PFVI, weather-only mode without WT
+  daily: (number | null)[]; // last 30 daily precip sums, oldest first (null = missing day)
+  kbdi: number | null; // 0–800 Keetch-Byram Drought Index
+  vpdMax7d: number | null; // kPa, 7-day mean daily max VPD
+  tempMax7d: number | null; // °C, 7-day mean daily max temperature
+  rhMin7d: number | null; // %, 7-day mean daily min relative humidity
+  windMax7d: number | null; // km/h, 7-day mean daily max wind
+  et0Sum30: number | null; // mm, 30-day ET0 sum
+  pfvi: number | null; // 0–300 peatfr PFVI, weather-only mode without WT
 }
 
 export type PfviClass = 'rendah' | 'sedang' | 'tinggi' | 'ekstrem';
@@ -117,7 +117,7 @@ export interface RegionSummary {
   medianPfvi?: number | null;
   medianVpdMax7d?: number | null;
   meanPeatFraction?: number | null;
-  medianDaily30?: number[];
+  medianDaily30?: (number | null)[];
   bmkg?: BmkgComparison | null;
   sipongi?: SiPongiComparison | null;
   citizenReports7d?: number | null;

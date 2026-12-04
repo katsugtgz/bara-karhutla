@@ -207,19 +207,32 @@ export function parseBmkgForecast(json: unknown, adm4: string, nowMs = Date.now(
   };
 }
 
+interface ReportProperties {
+  pkey?: string | number;
+  created_at?: string;
+  title?: string;
+  text?: string;
+  status?: string;
+}
+
 interface TopoGeom {
   type?: string;
   coordinates?: unknown;
-  properties?: {
-    pkey?: string | number;
-    created_at?: string;
-    title?: string;
-    text?: string;
-    status?: string;
-  };
+  properties?: ReportProperties;
 }
 
-/** Parse PetaBencana.id TopoJSON reports, keeping Indonesia points and mapping province containment. */
+interface GeoFeature {
+  type?: string;
+  geometry?: { type?: string; coordinates?: unknown };
+  properties?: ReportProperties;
+}
+
+interface TopoTransform {
+  scale?: [number, number];
+  translate?: [number, number];
+}
+
+/** Parse PetaBencana.id GeoJSON or TopoJSON (quantized or raw) reports, keeping Indonesia points and province containment. */
 export function parsePetaBencanaReports(
   json: unknown,
   disaster: 'fire' | 'haze',
@@ -228,17 +241,49 @@ export function parsePetaBencanaReports(
   if (!json || typeof json !== 'object') {
     throw new Error('Respon PetaBencana tidak valid');
   }
-  const geoms = (json as { result?: { objects?: { output?: { geometries?: TopoGeom[] } } } })
-    .result?.objects?.output?.geometries;
-  if (!Array.isArray(geoms)) {
+  const result = (json as {
+    result?: {
+      transform?: TopoTransform;
+      features?: GeoFeature[];
+      objects?: { output?: { geometries?: TopoGeom[] } };
+    };
+  }).result;
+
+  const features = result?.features;
+  const geometries = result?.objects?.output?.geometries;
+  if (!Array.isArray(features) && !Array.isArray(geometries)) {
     throw new Error('Respon PetaBencana tidak memiliki daftar geometri');
   }
 
+  const tf = !Array.isArray(features) ? result?.transform : undefined;
+  const hasTransform =
+    tf &&
+    Array.isArray(tf.scale) &&
+    Array.isArray(tf.translate) &&
+    tf.scale.length >= 2 &&
+    tf.translate.length >= 2 &&
+    Number.isFinite(tf.scale[0]) &&
+    Number.isFinite(tf.scale[1]) &&
+    Number.isFinite(tf.translate[0]) &&
+    Number.isFinite(tf.translate[1]);
+
+  const items: TopoGeom[] = Array.isArray(features)
+    ? features.map((f) => ({
+        type: f?.geometry?.type,
+        coordinates: f?.geometry?.coordinates,
+        properties: f?.properties,
+      }))
+    : geometries!;
+
   const out: CitizenReport[] = [];
-  for (const g of geoms) {
+  for (const g of items) {
     if (g.type !== 'Point' || !Array.isArray(g.coordinates) || g.coordinates.length < 2) continue;
-    const lon = Number(g.coordinates[0]);
-    const lat = Number(g.coordinates[1]);
+    let lon = Number(g.coordinates[0]);
+    let lat = Number(g.coordinates[1]);
+    if (hasTransform) {
+      lon = lon * tf!.scale![0]! + tf!.translate![0]!;
+      lat = lat * tf!.scale![1]! + tf!.translate![1]!;
+    }
     if (!Number.isFinite(lat) || !Number.isFinite(lon) || !inIndonesia(lat, lon)) continue;
 
     let regionId: RegionId | null = null;

@@ -74,8 +74,13 @@ describe('buildRegionShareText', () => {
       medianPfvi: null,
     };
     const text = buildRegionShareText(nullReg, sampleLive, 'https://example.test/');
-    expect(text).toContain('belum bisa dihitung');
-    expect(text).toContain('tidak tersedia');
+    expect(text).toContain('Risiko Riau: belum bisa dihitung');
+    expect(text).toContain('- Titik panas 24 jam: tidak tersedia');
+    expect(text).toContain('- Hari tanpa hujan (median sel): tidak tersedia');
+    expect(text).toContain('- Hujan 30 hari (median sel): tidak tersedia');
+    expect(text).toContain('- Indeks kekeringan KBDI: tidak tersedia');
+    expect(text).toContain('- Kerentanan gambut PFVI (peatfr): tidak tersedia');
+    expect(text).not.toMatch(/:\s*0(?:\s|\/|$)/);
   });
 });
 

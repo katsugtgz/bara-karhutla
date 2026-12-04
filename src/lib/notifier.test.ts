@@ -99,12 +99,27 @@ describe('selectAlertsToSend & applySentAlerts', () => {
     expect(next.sent.kalteng).toBeUndefined();
     expect(next.sent.riau?.cls).toBe('sangat-tinggi');
   });
+
+  it('preserves alert state during temporary data outages when cls is null', () => {
+    const outageDigest: DigestFile = {
+      ...digest,
+      alertRegions: [],
+      regions: [region('kalteng', 'Kalimantan Tengah', null, null)],
+    };
+    const state: AlertState = {
+      version: 1,
+      sent: { kalteng: { cls: 'tinggi', sentAt: '2026-12-04T01:00:00Z' } },
+    };
+    const next = applySentAlerts(state, selectAlertsToSend(outageDigest, state, nowMs, 12), '2026-12-04T03:00:00Z', outageDigest);
+    expect(next.sent.kalteng).toEqual({ cls: 'tinggi', sentAt: '2026-12-04T01:00:00Z' });
+  });
 });
 
 describe('Telegram formatting & Webhook signing', () => {
   it('formats Telegram message with WIB time, PFVI, link, and mandatory caveat', () => {
     const msg = buildTelegramAlertText(digest.regions[0]!, digest);
     expect(msg).toContain('Kalimantan Tengah');
+    expect(msg).toContain('10.00 WIB');
     expect(msg).toContain('tinggi');
     expect(msg).toContain('PFVI');
     expect(msg).toContain('165/300');
@@ -117,6 +132,6 @@ describe('Telegram formatting & Webhook signing', () => {
     expect(payload.caveat).toBe(MANDATORY_CAVEAT);
     expect(payload.alerts).toHaveLength(1);
     const sig = signWebhookBody(JSON.stringify(payload), 'secret-key');
-    expect(sig).toMatch(/^sha256=[0-9a-f]{64}$/);
+    expect(sig).toBe('sha256=2feaa5e21c8d0ca22cd66592afe54f1be38478c48c38cb4c3803fbfdf5d76989');
   });
 });

@@ -34,20 +34,19 @@ Bagian ini adalah konteks utama. Baca dulu sebelum mengerjakan fase mana pun.
 5. Simpan semua data mentah beserta waktu pengambilan. Jika pengambilan gagal, catat sebagai gagal, jangan dianggap nol.
 6. Tampilkan di peta interaktif (misalnya Leaflet) dengan label sumber dan waktu pembaruan.
 
-## Fase 2: Memahami Repo Dr. Adilan Mahdiyasa (minggu 2-3)
+## Fase 2: Memahami Paket peatfr (MIT) — Dr. Adilan Mahdiyasa dkk. (minggu 2-3)
 
-1. Hubungi Dr. Adilan Mahdiyasa (dosen matematika ITB) untuk izin memakai atau mengadaptasi kodenya, serta menanyakan lisensi repo.
-2. Minta AI agent membaca kode MATLAB per bagian dan menjelaskannya dalam bahasa biasa: apa input, apa proses, apa output.
-3. Tulis catatan: variabel apa saja yang dipakai (misalnya tinggi muka air gambut, curah hujan, kelembapan) dan dari mana data aslinya.
-4. Jangan langsung percaya terjemahan AI. Anggap ini draf yang harus diuji.
+1. Gunakan paket berlisensi MIT `mellygsln/peatfr` karya Dr. Adilan Widyawan Mahdiyasa (ITB), Melly, dkk. (`MPeat` MATLAB/C berlisensi GPL-3.0 sengaja **tidak** disalin agar lisensi proyek tetap konsisten).
+2. Baca fungsi R di `peatfr` per bagian dan jelaskan dengan bahasa sederhana: input (`WT`, `SM`, `Rf`, `Temp`), proses (`DF`, `RF`, `WTF` van Genuchten, optimisasi Nelder-Mead), dan output PFVI `0–300`.
+3. Pisahkan mode cuaca-saja (`WTF = 0` saat stasiun tinggi muka air gambut belum tersambung) dengan mode kalibrasi stasiun penuh melalui CSV ekspor.
+4. Uji persamaan hasil terjemahan memakai unit test sebelum masuk ke UI maupun tool MCP.
 
-## Fase 3: Terjemahan ke Python dan Validasi (minggu 3-5)
+## Fase 3: Implementasi & Validasi Model di TypeScript (minggu 3-5)
 
-1. Terjemahkan logika inti MATLAB ke Python (atau R, karena paket peatfr sudah berbasis R) secara bertahap, satu fungsi per satu.
-2. Siapkan satu set data contoh, jalankan di MATLAB (atau minta output dari repo), lalu jalankan di Python.
-3. Bandingkan hasilnya. Jika selisihnya kecil dan bisa dijelaskan, terjemahan dianggap valid. Jika tidak, perbaiki.
-4. Tulis unit test otomatis supaya hasil tetap konsisten saat kode diubah.
-5. Alternatif jika terjemahan sulit: jalankan model sebagai layanan terpisah dan panggil dari web app.
+1. Terjemahkan logika inti `peatfr` secara murni ke `src/lib/peatfr.ts` dengan atribusi penuh.
+2. Siapkan data sintetis dan seri cuaca historis lalu bandingkan komponen `DF`, `RF`, `WTF`, dan batas kelas PFVI.
+3. Pertahankan penjagaan data kosong (`null`, tidak pernah difabrikasi jadi `0`) agar pemadaman stasiun tidak menyamarkan kerentanan.
+4. Tulis unit test otomatis dan uji mundur 2015/2019/2023 di `src/lib/backtest.ts` sebelum dipublikasikan ke Pantau dan `/metode/`.
 
 ## Fase 4: Skor Risiko dan Peringatan Dini (minggu 5-7)
 
@@ -86,7 +85,7 @@ Bagian ini adalah konteks utama. Baca dulu sebelum mengerjakan fase mana pun.
 - BMKG: cuaca, curah hujan, dan data hotspot.
 - SiPongi (KLHK): data resmi karhutla Indonesia.
 - BNPB dan PetaBencana: kejadian bencana.
-- Paket peatfr dan model MPeat dari Dr. Adilan Mahdiyasa sebagai acuan logika gambut.
+- Paket [`mellygsln/peatfr`](https://github.com/mellygsln/peatfr) (lisensi MIT) oleh Dr. Adilan Widyawan Mahdiyasa (ITB) dkk. sebagai acuan model PFVI gambut harian (`MPeat` GPL-3.0 dikecualikan).
 
 ## Bagian A: Meningkatkan Akurasi dan Ketahanan
 
@@ -184,7 +183,7 @@ Catatan untuk agen AI: terapkan hook ini untuk memperjelas, bukan untuk memanipu
 | 2016 | Pembentukan Badan Restorasi Gambut setelah 2015 | Perlu dilengkapi | [Pantau Gambut](https://pantaugambut.id/pelajari/sejarah) |
 | 2019 | Kebakaran besar kembali, asap menyebar ke negara tetangga | Lebih dari 850 ribu ha terbakar, 42% di lahan gambut; sumber lain menyebut 711.927 ha gambut | [FGMI IAGI](https://fgmi.iagi.or.id/berita/berita-dunia-geosaintis/rekam-jejak-kebakaran-hutan-di-indonesia/) dan [Pantau Gambut](https://pantaugambut.id/pelajari/sejarah) |
 | 2023 | Kebakaran saat El Nino, termasuk kawasan Gunung Arjuno | Perlu dilengkapi | [Kompaspedia](https://kompaspedia.kompas.id/baca/paparan-topik/jejak-kebakaran-hutan-dan-lahan-di-indonesia) |
-| 2026 | Januari-Juli: 202.004 ha, naik 47% dari 2019 dan 80% dari 2023; sampai Oktober sekitar 1,92 juta ha | Perbandingan resmi SiPongi | [SiPongi](https://sipongi.gakkum.kehutanan.go.id/indikasi-luas-kebakaran) |
+| 2026 | Jan–Jul 2026 (API resmi SiPongi): `202.010,96 ha` terverifikasi; ringkasan media sampai Okt 2026 menyebut `≈ 1,92 juta ha` (status belum diverifikasi, tidak diperbandingkan lintas periode) | Periode berbeda | [SiPongi Kemenhut](https://sipongi.gakkum.kehutanan.go.id/indikasi-luas-kebakaran) & [Zona Utara](https://zonautara.com/2026/11/04/tagihan-karhutla-2026-hingga-rp565-triliun-dari-hutan-terbakar-sampai-biaya-berobat/) |
 | 2015 sampai Oktober 2026 | Akumulasi seluruh periode | Sekitar 8,35 juta ha | [Media Kompeten via SiPongi](https://www.mediakompeten.co.id/luas-kebakaran-hutan-indonesia) |
 
 Catatan penting: angka antar sumber bisa berbeda karena metode hitungnya berbeda, misalnya luas indikatif versus luas gambut saja. Dari periode 2006 sampai 2014, baru angka 2006 yang terisi, dan angkanya perlu dicek langsung ke publikasi KLHK Dua Dasawarsa Indonesia Memantau Kebakaran Hutan dan Lahan. Tahun 2007 sampai 2014 masih perlu dicari dari arsip SiPongi, KLHK, dan Global Forest Watch sebelum bagian timeline dibangun. Jumlah kejadian yang tepat dalam 20 tahun juga belum bisa dipastikan, jadi jangan tampilkan satu angka tanpa sumber.

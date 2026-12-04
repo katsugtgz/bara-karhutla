@@ -21,8 +21,12 @@ export interface FetchLogEntry {
 export async function loadLiveData(): Promise<LiveData> {
   const local = resolve(dataDir(), 'live.json');
   if (existsSync(local)) {
-    const parsed = JSON.parse(readFileSync(local, 'utf8')) as LiveData;
-    if (parsed?.version === 1 && Array.isArray(parsed.sources)) return parsed;
+    try {
+      const parsed = JSON.parse(readFileSync(local, 'utf8')) as LiveData;
+      if (parsed?.version === 1 && Array.isArray(parsed.sources)) return parsed;
+    } catch {
+      /* corrupt or partially written local snapshot; fall through to remote */
+    }
   }
   const url = process.env.BARA_LIVE_URL || DEFAULT_LIVE_URL;
   const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
@@ -54,8 +58,18 @@ export async function loadBacktestData(): Promise<BacktestReport | null> {
 export async function loadFetchLog(): Promise<FetchLogEntry[]> {
   const p = resolve(dataDir(), 'fetch-log.jsonl');
   if (!existsSync(p)) return [];
-  return readFileSync(p, 'utf8')
-    .split('\n')
-    .filter((l) => l.trim())
-    .map((l) => JSON.parse(l) as FetchLogEntry);
+  const entries: FetchLogEntry[] = [];
+  for (const line of readFileSync(p, 'utf8').split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = JSON.parse(trimmed) as FetchLogEntry;
+      if (parsed && typeof parsed === 'object' && typeof parsed.generatedAt === 'string' && Array.isArray(parsed.sources)) {
+        entries.push(parsed);
+      }
+    } catch {
+      /* skip truncated or malformed JSONL line */
+    }
+  }
+  return entries;
 }

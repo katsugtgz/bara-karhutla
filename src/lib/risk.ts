@@ -210,7 +210,7 @@ export interface RegionStats {
   medianPfvi: number | null;
   medianVpdMax7d: number | null;
   meanPeatFraction: number | null;
-  medianDaily30: number[];
+  medianDaily30: (number | null)[];
 }
 
 /** Region summary: 75th percentile of cell scores; medians of weather; sums of hotspots. */
@@ -251,12 +251,12 @@ export function summarizeRegion(
 
   const fullDailies = cells.map((c) => c.weather.daily).filter((d) => d.length === 30);
   const dailies = fullDailies.length > 0 ? fullDailies : cells.map((c) => c.weather.daily).filter((d) => d.length > 0);
-  const medianDaily30: number[] = [];
+  const medianDaily30: (number | null)[] = [];
   if (dailies.length > 0) {
     const len = Math.min(...dailies.map((d) => d.length));
     for (let i = 0; i < len; i++) {
-      const m = percentile(dailies.map((d) => d[i]!), 50);
-      medianDaily30.push(Math.round(m * 10) / 10);
+      const vals = dailies.map((d) => d[i]).filter((v): v is number => v !== null && v !== undefined && Number.isFinite(v));
+      medianDaily30.push(vals.length === 0 ? null : Math.round(percentile(vals, 50) * 10) / 10);
     }
   }
 

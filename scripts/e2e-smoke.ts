@@ -6,7 +6,7 @@
  */
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { delimiter, join, resolve } from 'node:path';
 import { chromium } from 'playwright-core';
 import type { RegionsFile } from '../src/lib/types.ts';
 
@@ -15,12 +15,29 @@ const BASE_URL = `http://127.0.0.1:${PORT}`;
 const DIST_INDEX = resolve(process.cwd(), 'dist/index.html');
 const REGIONS_PATH = resolve(process.cwd(), 'public/data/regions.json');
 
+function resolveFromPath(commands: string[]): string | null {
+  const pathEnv = process.env.PATH ?? '';
+  const dirs = pathEnv.split(delimiter).filter(Boolean);
+  const exts = process.platform === 'win32' ? ['.exe', '.cmd', ''] : [''];
+  for (const dir of dirs) {
+    for (const cmd of commands) {
+      for (const ext of exts) {
+        const candidate = join(dir, `${cmd}${ext}`);
+        if (existsSync(candidate)) return candidate;
+      }
+    }
+  }
+  return null;
+}
+
 function resolveBrowserExecutable(): string {
   const candidates = [
     process.env.CHROME_PATH,
     '/usr/bin/google-chrome',
     '/usr/bin/chromium',
     '/usr/bin/chromium-browser',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
     'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
     'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   ].filter((c): c is string => Boolean(c));
@@ -28,7 +45,9 @@ function resolveBrowserExecutable(): string {
   for (const path of candidates) {
     if (existsSync(path)) return path;
   }
-  throw new Error(`Browser Chrome/Edge tidak ditemukan. Diperiksa: ${candidates.join(', ')}`);
+  const fromPath = resolveFromPath(['google-chrome', 'chromium', 'chromium-browser', 'msedge', 'chrome']);
+  if (fromPath) return fromPath;
+  throw new Error(`Browser Chrome/Edge tidak ditemukan di PATH atau lokasi standar: ${candidates.join(', ')}`);
 }
 
 function buildOfflineFixtures() {
@@ -52,7 +71,18 @@ function buildOfflineFixtures() {
           bbox: c.bbox,
           hotspots24h: 2,
           hotspots7d: 5,
-          weather: { rain30: 120, dryDays: 3, daily: Array(30).fill(4), kbdi: 180, pfvi: 68, vpdMax7d: 1.4 },
+          weather: {
+            rain30: 120,
+            dryDays: 3,
+            daily: Array(30).fill(4),
+            kbdi: 180,
+            pfvi: 68,
+            vpdMax7d: 1.4,
+            tempMax7d: 32.5,
+            rhMin7d: 58,
+            windMax7d: 12,
+            et0Sum30: 110,
+          },
           peatFraction: c.peatFraction ?? 0.3,
           score: 32,
           preFireScore: 30,
@@ -224,7 +254,7 @@ async function main() {
       // 3. Kisah (/kisah/)
       await page.goto(`${BASE_URL}/kisah/`, { waitUntil: 'domcontentloaded' });
       await page.waitForSelector('text=Dua dekade karhutla', { timeout: 10_000 });
-      await assertTextIncludes(page, ['Dua dekade karhutla', '2015: puncak dua dekade']);
+      await assertTextIncludes(page, ['Dua dekade karhutla', '2015: puncak angka terverifikasi']);
 
       if (pageErrors.length > 0) {
         throw new Error(`Uncaught pageerror di browser E2E:\n${pageErrors.join('\n')}`);

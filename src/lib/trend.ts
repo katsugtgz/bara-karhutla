@@ -34,13 +34,20 @@ export function parseTrendJsonl(text: string, regionId: RegionId): TrendPoint[] 
   for (const line of text.split(/\r?\n/)) {
     const trimmed = line.trim();
     if (!trimmed) continue;
-    let parsed: RawTrendRow;
+    let parsed: RawTrendRow | null;
     try {
-      parsed = JSON.parse(trimmed) as RawTrendRow;
+      parsed = JSON.parse(trimmed) as RawTrendRow | null;
     } catch {
       continue;
     }
-    if (typeof parsed.generatedAt !== 'string' || !Array.isArray(parsed.regions)) continue;
+    if (
+      parsed === null ||
+      typeof parsed !== 'object' ||
+      typeof parsed.generatedAt !== 'string' ||
+      !Array.isArray(parsed.regions)
+    ) {
+      continue;
+    }
     const ms = Date.parse(parsed.generatedAt);
     if (Number.isNaN(ms)) continue;
 

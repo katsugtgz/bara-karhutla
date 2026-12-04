@@ -12,6 +12,15 @@ export type TileMap = Map<string, DecodedPng | null>;
 
 const PNG_SIG = [137, 80, 78, 71, 13, 10, 26, 10];
 
+function crc32(buf: Uint8Array): number {
+  let c = 0xffffffff;
+  for (const b of buf) {
+    c ^= b;
+    for (let i = 0; i < 8; i++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
 function paeth(a: number, b: number, c: number): number {
   const p = a + b - c;
   const pa = Math.abs(p - a);
@@ -20,7 +29,7 @@ function paeth(a: number, b: number, c: number): number {
   return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
 }
 
-/** Decode an 8-bit non-interlaced RGBA PNG buffer without external native deps. */
+/** Decode an 8-bit non-interlaced RGBA PNG buffer without external native deps, verifying chunk CRCs. */
 export function decodeRgbaPng(bytes: Uint8Array): DecodedPng {
   if (bytes.length < 33 || PNG_SIG.some((v, i) => bytes[i] !== v)) {
     throw new Error('Berkas bukan PNG yang valid');
@@ -40,6 +49,11 @@ export function decodeRgbaPng(bytes: Uint8Array): DecodedPng {
     const dataStart = pos + 8;
     const dataEnd = dataStart + len;
     if (dataEnd + 4 > bytes.length) break;
+    const expectedCrc = view.getUint32(dataEnd, false);
+    const actualCrc = crc32(bytes.subarray(pos + 4, dataEnd));
+    if (actualCrc !== expectedCrc) {
+      throw new Error(`CRC chunk PNG ${type} tidak cocok`);
+    }
 
     if (type === 'IHDR' && len >= 13) {
       width = view.getUint32(dataStart, false);

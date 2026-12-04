@@ -11,22 +11,41 @@ export interface TrendChartProps {
   regionName: string;
 }
 
-function buildPolyline(points: TrendPoint[], width: number, height: number, valueOf: (p: TrendPoint) => number | null): string {
+interface TrendSegment {
+  key: string;
+  points: { x: number; y: number }[];
+}
+
+function buildSegments(
+  points: TrendPoint[],
+  width: number,
+  height: number,
+  valueOf: (p: TrendPoint) => number | null,
+): TrendSegment[] {
   const n = Math.max(1, points.length - 1);
   const padX = 6;
   const padY = 8;
   const usableW = width - 2 * padX;
   const usableH = height - 2 * padY;
-  const coords: string[] = [];
+  const segments: TrendSegment[] = [];
+  let current: TrendSegment | null = null;
+
   for (let i = 0; i < points.length; i++) {
-    const val = valueOf(points[i]!);
-    if (val === null) continue;
-    const x = padX + (i / n) * usableW;
+    const pt = points[i]!;
+    const val = valueOf(pt);
+    if (val === null) {
+      if (current && current.points.length > 0) segments.push(current);
+      current = null;
+      continue;
+    }
+    const x = Math.round((padX + (i / n) * usableW) * 10) / 10;
     const clamped = Math.min(100, Math.max(0, val));
-    const y = padY + (1 - clamped / 100) * usableH;
-    coords.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+    const y = Math.round((padY + (1 - clamped / 100) * usableH) * 10) / 10;
+    if (!current) current = { key: pt.generatedAt, points: [] };
+    current.points.push({ x, y });
   }
-  return coords.join(' ');
+  if (current && current.points.length > 0) segments.push(current);
+  return segments;
 }
 
 /** Accessible trend SVG plotting historical snapshots of risk score and PFVI/3 from trend.jsonl. */
@@ -55,9 +74,14 @@ export function TrendChart({ regionId, regionName }: TrendChartProps) {
   const points = state.regionId === regionId ? state.points : [];
   const w = 320;
   const h = 76;
-  const scoreLine = buildPolyline(points, w, h, (p) => p.score);
-  const pfviLine = buildPolyline(points, w, h, (p) => (p.pfvi === null ? null : p.pfvi / 3));
+  const scoreSegments = buildSegments(points, w, h, (p) => p.score);
+  const pfviSegments = buildSegments(points, w, h, (p) => (p.pfvi === null ? null : p.pfvi / 3));
   const y50 = 8 + (1 - 0.5) * (h - 16);
+  const validScores = points.map((p) => p.score).filter((v): v is number => v !== null && Number.isFinite(v));
+  const scoreSummary =
+    validScores.length === 0
+      ? 'skor tidak tersedia'
+      : `skor berkisar ${fmt.format(Math.round(Math.min(...validScores)))} hingga ${fmt.format(Math.round(Math.max(...validScores)))}`;
 
   return (
     <section aria-label="Tren snapshot">
@@ -72,13 +96,33 @@ export function TrendChart({ regionId, regionName }: TrendChartProps) {
           <svg
             viewBox={`0 0 ${w} ${h}`}
             role="img"
-            aria-label={`Grafik tren ${points.length} snapshot untuk ${regionName}: skor berkisar ${fmt.format(
-              Math.round(Math.min(...points.map((p) => p.score ?? 100))),
-            )} hingga ${fmt.format(Math.round(Math.max(...points.map((p) => p.score ?? 0))))}.`}
+            aria-label={`Grafik tren ${points.length} snapshot untuk ${regionName}: ${scoreSummary}.`}
           >
             <line x1="6" y1={y50} x2={w - 6} y2={y50} className="rain-spark-rule" />
-            {pfviLine ? <polyline points={pfviLine} fill="none" className="trend-pfvi-line" /> : null}
-            {scoreLine ? <polyline points={scoreLine} fill="none" className="trend-score-line" /> : null}
+            {pfviSegments.map((seg) =>
+              seg.points.length >= 2 ? (
+                <polyline
+                  key={`pfvi-${seg.key}`}
+                  points={seg.points.map((pt) => `${pt.x},${pt.y}`).join(' ')}
+                  fill="none"
+                  className="trend-pfvi-line"
+                />
+              ) : (
+                <circle key={`pfvi-${seg.key}`} cx={seg.points[0]!.x} cy={seg.points[0]!.y} r="1.5" className="trend-pfvi-line" />
+              ),
+            )}
+            {scoreSegments.map((seg) =>
+              seg.points.length >= 2 ? (
+                <polyline
+                  key={`score-${seg.key}`}
+                  points={seg.points.map((pt) => `${pt.x},${pt.y}`).join(' ')}
+                  fill="none"
+                  className="trend-score-line"
+                />
+              ) : (
+                <circle key={`score-${seg.key}`} cx={seg.points[0]!.x} cy={seg.points[0]!.y} r="1.8" className="trend-score-line" />
+              ),
+            )}
           </svg>
           <figcaption className="rain-spark-cap">
             {points.length} snapshot ({regionName}; garis tegas = skor 0–100, garis putus hijau = PFVI/3, garis batas = 50)

@@ -134,7 +134,9 @@ export function aggregateBacktestMetrics(
           if (prev === null || prev < config.warningThreshold) break;
           lead = k;
         }
-        leadDays.push(lead);
+        // Exclude left-censored episode leads where the warning streak already reached day 0 of the evaluation slice.
+        const isLeftCensored = onset < config.leadWindowDays && lead === onset;
+        if (!isLeftCensored) leadDays.push(lead);
       }
 
       for (let i = 0; i < days.length; i++) {
@@ -147,8 +149,10 @@ export function aggregateBacktestMetrics(
           if (isWarn) recalledFireDays++;
         }
         if (isWarn) {
+          // Exclude right-censored warnings whose forward verification horizon extends past the series end.
+          if (i + config.falseAlarmHorizonDays >= days.length) continue;
           warningDays++;
-          const end = Math.min(days.length - 1, i + config.falseAlarmHorizonDays);
+          const end = i + config.falseAlarmHorizonDays;
           let hasUpcomingFire = false;
           for (let j = i; j <= end; j++) {
             if (days[j]!.hotspots >= config.majorFireDailyHotspots) {

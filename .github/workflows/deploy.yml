@@ -18,6 +18,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: github-pages
     timeout-minutes: 20
@@ -33,6 +34,9 @@ jobs:
           # Hardcoded deploy URL: this site lives at katsugtgz.github.io/bara-karhutla.
           PREVIOUS_LIVE_URL: https://katsugtgz.github.io/bara-karhutla/data/live.json
           PREVIOUS_TREND_URL: https://katsugtgz.github.io/bara-karhutla/data/trend.jsonl
+      - run: npm test
+      - run: npx -y react-doctor@latest --yes --no-telemetry --blocking error
+      - run: BASE_PATH=/bara-karhutla/ npm run build
       - run: node scripts/notify-alerts.ts
         env:
           PREVIOUS_ALERT_STATE_URL: https://katsugtgz.github.io/bara-karhutla/data/alert-state.json
@@ -40,9 +44,6 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
           ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
-      - run: npm test
-      - run: npx -y react-doctor@latest --yes --no-telemetry --blocking error
-      - run: BASE_PATH=/bara-karhutla/ npm run build
       - uses: actions/configure-pages@v6.0.0
       - uses: actions/upload-pages-artifact@v5.0.0
         with:

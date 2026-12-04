@@ -129,7 +129,7 @@ export function KisahStorySections({
 
       <section ref={setSectionRef(3)} className="kisah-section">
         <div className="kisah-block kisah-screen sky-4">
-          <p className="kisah-kicker">2015: puncak dua dekade</p>
+          <p className="kisah-kicker">2015: puncak angka terverifikasi (2015–2025)</p>
           <p className="kisah-big num">
             <Sourced value={figures.luas2015.value} unit={figures.luas2015.unit} source={figures.luas2015.source} />
           </p>
@@ -150,7 +150,7 @@ export function KisahStorySections({
           <p className="kisah-sub">infeksi saluran pernapasan akut akibat asap.</p>
         </div>
         <div className="kisah-block">
-          <p className="kisah-question">2015 yang terparah. Lalu apa yang berubah setelahnya?</p>
+          <p className="kisah-question">2015 yang terparah sejak pencatatan SiPongi 2015. Lalu apa yang berubah setelahnya?</p>
         </div>
       </section>
 

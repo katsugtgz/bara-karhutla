@@ -85,11 +85,16 @@ describe('peat tile math', () => {
     expect(lonLatToTile(lon, lat, 7)).toEqual({ x: 104, y: 64 });
   });
 
-  it('tilesForBbox enumerates all tiles overlapping a bounding box', () => {
+  it('tilesForBbox enumerates the exact 6 tiles overlapping a bounding box', () => {
     const tiles = tilesForBbox([112.0, -3.5, 115.5, -0.5], 7);
-    expect(tiles).toContainEqual({ x: 104, y: 64 });
-    expect(tiles).toContainEqual({ x: 104, y: 65 });
-    expect(tiles).toContainEqual({ x: 103, y: 64 });
+    expect(tiles).toEqual([
+      { x: 103, y: 64 },
+      { x: 104, y: 64 },
+      { x: 105, y: 64 },
+      { x: 103, y: 65 },
+      { x: 104, y: 65 },
+      { x: 105, y: 65 },
+    ]);
   });
 });
 
@@ -107,8 +112,13 @@ describe('decodeRgbaPng', () => {
     expect(Array.from(decoded.rgba)).toEqual(Array.from(sample));
   });
 
-  it('rejects non-PNG input', () => {
+  it('rejects non-PNG input and corrupt chunk CRC', () => {
     expect(() => decodeRgbaPng(Buffer.from('<html>error</html>'))).toThrow();
+    const valid = buildRgbaPng(3, 2, sample, 0);
+    const corrupted = Buffer.from(valid);
+    // Flip a byte inside IDAT CRC/payload without updating CRC -> must throw CRC mismatch
+    corrupted[valid.length - 18]! ^= 0xff;
+    expect(() => decodeRgbaPng(corrupted)).toThrow(/CRC/i);
   });
 });
 
@@ -124,13 +134,23 @@ describe('samplePeatFractionForBbox and extractPeatGrid', () => {
     return { width: 4, height: 4, rgba };
   };
 
-  it('computes mean alpha/255 across pixels inside bbox', () => {
-    const tiles = new Map<string, DecodedPng | null>([['104,64', makeUniformTile(255)]]);
-    // Inside tile 7/104/64
+  it('computes mean alpha/255 across mixed-alpha pixels inside bbox', () => {
+    const rgba = new Uint8Array(4 * 4 * 4);
+    for (let py = 0; py < 4; py++) {
+      for (let px = 0; px < 4; px++) {
+        const i = py * 4 + px;
+        rgba[i * 4] = 104;
+        rgba[i * 4 + 1] = 114;
+        rgba[i * 4 + 2] = 181;
+        // Checkerboard: half 0, half 204 (204/255 = 0.8) -> exact mean across 16 pixels = 0.4
+        rgba[i * 4 + 3] = (px + py) % 2 === 0 ? 0 : 204;
+      }
+    }
+    const tiles = new Map<string, DecodedPng | null>([['104,64', { width: 4, height: 4, rgba }]]);
     const [w, n] = tilePixelToLonLat(7, 104, 64, 0, 0, 4);
     const [e, s] = tilePixelToLonLat(7, 104, 64, 3, 3, 4);
     const frac = samplePeatFractionForBbox([w - 0.1, s - 0.1, e + 0.1, n + 0.1], tiles, 7);
-    expect(frac).toBe(1);
+    expect(frac).toBe(0.4);
   });
 
   it('treats missing/null ocean tiles as 0 peat', () => {
@@ -138,8 +158,9 @@ describe('samplePeatFractionForBbox and extractPeatGrid', () => {
     expect(samplePeatFractionForBbox([113, -2.5, 113.5, -2.0], tiles, 7)).toBe(0);
   });
 
-  it('extractPeatGrid outputs only sub-cells meeting minFraction inside region geometry', () => {
+  it('extractPeatGrid clips sub-cells to non-rectangular polygon boundaries', () => {
     const tiles = new Map<string, DecodedPng | null>([['104,64', makeUniformTile(128)]]); // ~0.502 peat
+    // L-shaped polygon: [113.0..113.5, -2.5..-2.0] minus NE quadrant [113.25..113.5, -2.25..-2.0]
     const regions = [
       {
         id: 'kalteng' as const,
@@ -149,9 +170,11 @@ describe('samplePeatFractionForBbox and extractPeatGrid', () => {
           coordinates: [
             [
               [113.0, -2.5],
-              [114.0, -2.5],
-              [114.0, -1.5],
-              [113.0, -1.5],
+              [113.5, -2.5],
+              [113.5, -2.25],
+              [113.25, -2.25],
+              [113.25, -2.0],
+              [113.0, -2.0],
               [113.0, -2.5],
             ],
           ],
@@ -167,9 +190,12 @@ describe('samplePeatFractionForBbox and extractPeatGrid', () => {
         ],
       },
     ];
-    const bins = extractPeatGrid(regions, tiles, 7, 0.125, 0.15);
-    expect(bins.length).toBeGreaterThan(0);
-    expect(bins.every((b) => b[2] >= 0.15 && b[0] >= 113 && b[0] <= 114)).toBe(true);
-    expect(extractPeatGrid(regions, tiles, 7, 0.125, 0.9)).toEqual([]);
+    const bins = extractPeatGrid(regions, tiles, 7, 0.25, 0.15);
+    expect(bins).toEqual([
+      [113.125, -2.375, 0.5],
+      [113.375, -2.375, 0.5],
+      [113.125, -2.125, 0.5],
+    ]);
+    expect(extractPeatGrid(regions, tiles, 7, 0.25, 0.9)).toEqual([]);
   });
 });

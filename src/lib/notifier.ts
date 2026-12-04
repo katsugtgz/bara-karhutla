@@ -62,7 +62,8 @@ export function applySentAlerts(
   const nextSent: Partial<Record<RegionId, AlertRecord>> = { ...prevState.sent };
   if (currentDigest) {
     for (const r of currentDigest.regions) {
-      if (!isAlertClass(r.cls)) delete nextSent[r.id];
+      // Preserve cooldown state when a region's class is null (unavailable data != cooled below tinggi).
+      if (r.cls !== null && !isAlertClass(r.cls)) delete nextSent[r.id];
     }
   }
   for (const d of sent) {

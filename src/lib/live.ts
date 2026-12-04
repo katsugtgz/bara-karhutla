@@ -121,7 +121,18 @@ export function hotspotsFromSource(hotspots: Hotspot[], srcId: string): Hotspot[
 
 /** Weather when a source failed with no snapshot: every signal unknown, never zero. */
 export function missingWeather(): CellWeather {
-  return { rain30: null, dryDays: null, daily: [] };
+  return {
+    rain30: null,
+    dryDays: null,
+    daily: [],
+    kbdi: null,
+    vpdMax7d: null,
+    tempMax7d: null,
+    rhMin7d: null,
+    windMax7d: null,
+    et0Sum30: null,
+    pfvi: null,
+  };
 }
 
 /** Score uncertainty must widen when any source is stale or failed. */

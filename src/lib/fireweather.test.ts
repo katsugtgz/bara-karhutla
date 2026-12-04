@@ -51,15 +51,25 @@ describe('computeKbdiSeries', () => {
     expect(afterHeavy).toBeLessThan(beforeRain - 120);
   });
 
-  it('accumulates multi-day rain events past 5.08 mm interception and resets after a dry day', () => {
+  it('accumulates multi-day rain events past 5.08 mm interception and resets after a dry or missing day', () => {
     const baseP = Array(15).fill(0);
     const baseT = Array(15).fill(33);
     const qBase = computeKbdiSeries(baseP, baseT).at(-1)!;
-    // Two consecutive 4 mm days = 8 mm cumulative (2.92 mm effective -> ~11.5 KBDI drop vs pure drying)
+    // Two consecutive 4 mm days = 8 mm cumulative (2.92 mm effective -> drop vs pure drying)
     const twoWet = computeKbdiSeries([...baseP, 4, 4], [...baseT, 33, 33]).at(-1)!;
     const twoDry = computeKbdiSeries([...baseP, 0, 0], [...baseT, 33, 33]).at(-1)!;
     expect(twoWet).toBeLessThan(twoDry);
     expect(twoWet).toBeLessThan(qBase + 50);
+
+    // Dry day or missing day between 4 mm showers resets wetAccumMm, so the trailing 4 mm is freshly intercepted (<5.08 mm).
+    const afterDryShower = computeKbdiSeries([...baseP, 4, 4, 0, 4], [...baseT, 33, 33, 33, 33]).at(-1)!;
+    const afterDryNoRain = computeKbdiSeries([...baseP, 4, 4, 0, 0], [...baseT, 33, 33, 33, 33]).at(-1)!;
+    const threeConsecutive = computeKbdiSeries([...baseP, 4, 4, 4], [...baseT, 33, 33, 33]).at(-1)!;
+    const afterMissingShower = computeKbdiSeries([...baseP, 4, 4, null, 4], [...baseT, 33, 33, 33, 33]).at(-1)!;
+    const afterMissingNoRain = computeKbdiSeries([...baseP, 4, 4, null, 0], [...baseT, 33, 33, 33, 33]).at(-1)!;
+    expect(afterDryShower).toBe(afterDryNoRain);
+    expect(threeConsecutive).toBeLessThan(afterDryShower);
+    expect(afterMissingShower).toBe(afterMissingNoRain);
   });
 
   it('returns null when too many days or the trailing 5 days are missing', () => {
@@ -95,17 +105,27 @@ describe('reduceExtendedWeather', () => {
     expect(w.pfvi).toBeGreaterThan(100);
   });
 
-  it('computes VPD from tempMax + rhMin when vpdMax is omitted (NASA POWER fallback)', () => {
+  it('computes VPD from tempMax + rhMin when vpdMax is omitted or empty', () => {
     const len = 45;
     const w = reduceExtendedWeather({
       precip: Array(len).fill(0),
       tempMax: Array(len).fill(34),
       rhMin: Array(len).fill(45),
       windMax: Array(len).fill(12),
+      vpdMax: [],
     });
     expect(w.vpdMax7d).not.toBeNull();
     expect(w.vpdMax7d!).toBeCloseTo(computeVpdKpa(34, 45), 2);
     expect(w.et0Sum30).toBeNull();
+  });
+
+  it('preserves positional null slots in daily window for date-aligned sparklines', () => {
+    const precip: (number | null)[] = Array(35).fill(2);
+    precip[32] = null;
+    const w = reduceExtendedWeather({ precip, tempMax: Array(35).fill(31) });
+    expect(w.daily).toHaveLength(30);
+    expect(w.daily[27]).toBeNull();
+    expect(w.daily[28]).toBe(2);
   });
 
   it('returns null 7-day means when >=3 of last 7 days are missing without corrupting rain30', () => {

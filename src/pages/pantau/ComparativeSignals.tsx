@@ -77,9 +77,16 @@ export function ComparativeSignals({ summary, bmkgSource, sipongiSource, petaSou
               source={{
                 name: 'PetaBencana.id (api & kabut asap)',
                 url: 'https://petabencana.id/',
-                period: '7 hari terakhir di provinsi ini',
+                period:
+                  petaSource?.status === 'stale'
+                    ? 'Snapshot sebelumnya (pengambilan terkini gagal, bisa berisi laporan lebih dari 7 hari lalu)'
+                    : '7 hari terakhir di provinsi ini',
                 fetchedAt: petaSource?.fetchedAt ?? null,
-                note: 'Konfirmasi warga yang masuk lewat PetaBencana.id; bukan verifikasi resmi kejadian.',
+                status: petaSource?.status === 'stale' ? 'belum diverifikasi' : undefined,
+                note:
+                  petaSource?.status === 'stale'
+                    ? 'Pengambilan live PetaBencana gagal; menampilkan snapshot terakhir yang berhasil (bukan konfirmasi kejadian).'
+                    : 'Konfirmasi warga yang masuk lewat PetaBencana.id; bukan verifikasi resmi kejadian.',
               }}
             />
           </dd>
