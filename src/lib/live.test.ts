@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
+  anyScoringSourceStale,
   assignHotspotsToCells,
   hotspotsFromSource,
   missingWeather,
   openMeteoUrls,
   signalFreshness,
   pickCompleteWindow,
+  pickForecastWindow,
   reduceWeather,
   reusePrevLive,
   roundHotspot,
   staleWeatherByCell,
   suddenDropWarning,
-} from './live';
+} from './live.ts';
 import type { Hotspot } from './types';
 
 const CELL = { id: 'kalteng:0:0', bbox: [110, 0, 110.5, 0.5] as [number, number, number, number] };
@@ -92,7 +94,9 @@ describe('openMeteoUrls', () => {
     expect(new URL(urls[0]!).searchParams.get('latitude')!.split(',')).toHaveLength(100);
     expect(new URL(urls[0]!).searchParams.get('longitude')!.split(',')).toHaveLength(100);
     expect(new URL(urls[1]!).searchParams.get('latitude')!.split(',')).toHaveLength(7);
-    expect(urls[0]).toContain('https://api.open-meteo.com/v1/forecast?daily=precipitation_sum');
+    expect(urls[0]).toContain('https://api.open-meteo.com/v1/forecast?daily=precipitation_sum,temperature_2m_max');
+    expect(urls[0]).toContain('past_days=61');
+    expect(urls[0]).toContain('forecast_days=8');
   });
 
   it('single coordinate → one URL; empty → no URL', () => {
@@ -133,6 +137,33 @@ describe('pickCompleteWindow + reduceWeather', () => {
     expect(win[29]).toBe(30); // 2026-11-04 = yesterday
   });
 
+  it('pickForecastWindow selects strictly future dates (todayIso + 1..7) disjoint from past window', () => {
+    const extDates = [
+      ...dates,
+      '2026-11-06',
+      '2026-11-07',
+      '2026-11-08',
+      '2026-11-09',
+      '2026-11-10',
+      '2026-11-11',
+      '2026-11-12',
+      '2026-11-13',
+    ];
+    const extVals = extDates.map((_, i) => i);
+    const fc = pickForecastWindow(extDates, extVals, '2026-11-05', 7);
+    expect(fc.dates).toEqual([
+      '2026-11-06',
+      '2026-11-07',
+      '2026-11-08',
+      '2026-11-09',
+      '2026-11-10',
+      '2026-11-11',
+      '2026-11-12',
+    ]);
+    expect(fc.values).toHaveLength(7);
+    expect(fc.values[0]).toBe(32);
+  });
+
   it('rain30 sums 30 days, dryDays counts consecutive <1mm ending yesterday', () => {
     const daily = [...Array(29).fill(0), 40]; // 29 dry days then a wet day
     const r = reduceWeather(daily);
@@ -163,14 +194,25 @@ describe('pickCompleteWindow + reduceWeather', () => {
 });
 
 describe('stale merge', () => {
+  const w0 = {
+    ...missingWeather(),
+    rain30: 41.5,
+    dryDays: 9,
+    daily: [0, 41.5],
+  };
   const prevCells = [
-    { id: 'kalteng:0:0', weather: { rain30: 41.5, dryDays: 9, daily: [0, 41.5] } },
+    { id: 'kalteng:0:0', weather: w0 },
     { id: 'riau:1:2', weather: missingWeather() },
   ];
 
   it('weather reused verbatim from snapshot, never zeroed', () => {
     const map = staleWeatherByCell(prevCells);
-    expect(map.get('kalteng:0:0')).toEqual({ rain30: 41.5, dryDays: 9, daily: [0, 41.5] });
+    expect(map.get('kalteng:0:0')).toEqual({
+      ...missingWeather(),
+      rain30: 41.5,
+      dryDays: 9,
+      daily: [0, 41.5],
+    });
     expect(map.get('missing')).toBeUndefined();
   });
 
@@ -264,5 +306,34 @@ describe('signalFreshness', () => {
       now,
     );
     expect(r).toEqual({ hotspots: true, weather: false });
+  });
+
+  it('trusts fresh nasa-power fallback weather and ignores comparative failures in anyScoringSourceStale', () => {
+    expect(
+      signalFreshness(
+        [
+          { id: 'open-meteo', status: 'failed', fetchedAt: null },
+          { id: 'nasa-power', status: 'ok', fetchedAt: ago(0) },
+        ],
+        now,
+      ).weather,
+    ).toBe(true);
+
+    expect(
+      anyScoringSourceStale([
+        { id: 'firms-viirs-snpp', status: 'ok' },
+        { id: 'open-meteo', status: 'ok' },
+        { id: 'bmkg', status: 'failed' },
+        { id: 'sipongi', status: 'stale' },
+      ]),
+    ).toBe(false);
+
+    expect(
+      anyScoringSourceStale([
+        { id: 'firms-viirs-snpp', status: 'ok' },
+        { id: 'open-meteo', status: 'failed' },
+        { id: 'nasa-power', status: 'ok' },
+      ]),
+    ).toBe(true);
   });
 });

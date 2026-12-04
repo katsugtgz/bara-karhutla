@@ -235,6 +235,11 @@
     }
   }
 
+  .kisah-share-status {
+    margin-inline-start: 0.75rem;
+    font-size: 0.875rem;
+  }
+
   .visually-hidden {
     position: absolute;
     width: 1px;

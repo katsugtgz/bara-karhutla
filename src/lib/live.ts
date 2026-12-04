@@ -63,6 +63,25 @@ export function pickCompleteWindow(
   return out.slice(-n);
 }
 
+/** Extract strictly future forecast days (> `todayIso`), up to `days` entries, preserving aligned ISO dates. */
+export function pickForecastWindow(
+  dates: string[],
+  values: (number | null)[],
+  todayIso: string,
+  days = 7,
+): { dates: string[]; values: (number | null)[] } {
+  const outDates: string[] = [];
+  const outVals: (number | null)[] = [];
+  for (let i = 0; i < dates.length && outDates.length < days; i++) {
+    const d = dates[i]!;
+    if (d > todayIso) {
+      outDates.push(d);
+      outVals.push(values[i] ?? null);
+    }
+  }
+  return { dates: outDates, values: outVals };
+}
+
 export interface WeatherReduction {
   rain30: number | null; // mm, sum; null when more than 5 of the 30 days are missing
   dryDays: number | null; // consecutive days ending yesterday with precip < 1 mm; null if a missing day breaks the streak before a wet day ends it
@@ -102,12 +121,32 @@ export function hotspotsFromSource(hotspots: Hotspot[], srcId: string): Hotspot[
 
 /** Weather when a source failed with no snapshot: every signal unknown, never zero. */
 export function missingWeather(): CellWeather {
-  return { rain30: null, dryDays: null, daily: [] };
+  return {
+    rain30: null,
+    dryDays: null,
+    daily: [],
+    kbdi: null,
+    vpdMax7d: null,
+    tempMax7d: null,
+    rhMin7d: null,
+    windMax7d: null,
+    et0Sum30: null,
+    pfvi: null,
+  };
 }
 
 /** Score uncertainty must widen when any source is stale or failed. */
 export function anySourceStale(sources: Pick<SourceRecord, 'status'>[]): boolean {
   return sources.some((s) => s.status === 'stale' || s.status === 'failed');
+}
+
+/** Score uncertainty widens only when a scoring feed (FIRMS, Open-Meteo, NASA POWER) is stale or failed. */
+export function anyScoringSourceStale(sources: Pick<SourceRecord, 'id' | 'status'>[]): boolean {
+  return sources.some(
+    (s) =>
+      (s.id.startsWith('firms') || s.id === 'open-meteo' || s.id === 'nasa-power') &&
+      (s.status === 'stale' || s.status === 'failed'),
+  );
 }
 
 /**
@@ -122,17 +161,19 @@ export function suddenDropWarning(prevRows: number | null, prevStatus: string, n
 }
 
 export const OPEN_METEO_BASE = 'https://api.open-meteo.com/v1/forecast';
+export const OPEN_METEO_DAILY_FIELDS =
+  'precipitation_sum,temperature_2m_max,relative_humidity_2m_min,wind_speed_10m_max,et0_fao_evapotranspiration,vapour_pressure_deficit_max';
 
 /**
  * Batched Open-Meteo URLs, ≤ `perBatch` coordinates each (API limit 100).
  * Pure: same centers → same URLs, so it is directly testable.
  */
-export function openMeteoUrls(centers: [number, number][], perBatch = 100): string[] {
+export function openMeteoUrls(centers: [number, number][], perBatch = 100, baseUrl = OPEN_METEO_BASE): string[] {
   const urls: string[] = [];
   for (let i = 0; i < centers.length; i += perBatch) {
     const batch = centers.slice(i, i + perBatch);
     urls.push(
-      `${OPEN_METEO_BASE}?daily=precipitation_sum&past_days=31&forecast_days=1&timezone=Asia%2FJakarta` +
+      `${baseUrl}?daily=${OPEN_METEO_DAILY_FIELDS}&past_days=61&forecast_days=8&timezone=Asia%2FJakarta` +
         `&latitude=${batch.map((c) => c[1]).join(',')}&longitude=${batch.map((c) => c[0]).join(',')}`,
     );
   }
@@ -181,6 +222,6 @@ export function signalFreshness(
   };
   return {
     hotspots: sources.some((s) => s.id.startsWith('firms') && fresh(s, MAX_AGE_HOURS.hotspots)),
-    weather: sources.some((s) => s.id === 'open-meteo' && fresh(s, MAX_AGE_HOURS.weather)),
+    weather: sources.some((s) => (s.id === 'open-meteo' || s.id === 'nasa-power') && fresh(s, MAX_AGE_HOURS.weather)),
   };
 }
