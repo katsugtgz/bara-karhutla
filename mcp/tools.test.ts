@@ -387,20 +387,24 @@ describe('Bara MCP server tools', () => {
     expect(entries[0].ok).toBe(false);
     expect(entries[0].error).toMatch(/Invalid|validation/i);
 
-    // Corrupt fetch-log.jsonl resilience
+    // Corrupt fetch-log.jsonl resilience (skips truncated lines, null sources, and invalid SourceStatus values)
     const prevDir = process.env.BARA_DATA_DIR;
     process.env.BARA_DATA_DIR = dir;
     try {
       writeFileSync(
         join(dir, 'fetch-log.jsonl'),
         [
-          JSON.stringify({ generatedAt: '2026-12-04T02:00:00Z', sources: [] }),
+          JSON.stringify({
+            generatedAt: '2026-12-04T02:00:00Z',
+            sources: [{ id: 'firms-viirs-noaa20', status: 'ok', rows: 10 }, null, { id: 'bad', status: 'bogus', rows: 5 }],
+          }),
           '{"truncated": ',
           JSON.stringify({ generatedAt: '2026-12-04T05:00:00Z', sources: [] }),
         ].join('\n'),
       );
       const logs = await loadFetchLog();
       expect(logs).toHaveLength(2);
+      expect(logs[0]!.sources).toEqual([{ id: 'firms-viirs-noaa20', status: 'ok', rows: 10 }]);
     } finally {
       if (prevDir === undefined) delete process.env.BARA_DATA_DIR;
       else process.env.BARA_DATA_DIR = prevDir;

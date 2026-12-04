@@ -55,6 +55,8 @@ export async function loadBacktestData(): Promise<BacktestReport | null> {
   return JSON.parse(readFileSync(p, 'utf8')) as BacktestReport;
 }
 
+const VALID_SOURCE_STATUS = new Set<string>(['ok', 'empty', 'failed', 'stale']);
+
 export async function loadFetchLog(): Promise<FetchLogEntry[]> {
   const p = resolve(dataDir(), 'fetch-log.jsonl');
   if (!existsSync(p)) return [];
@@ -71,6 +73,7 @@ export async function loadFetchLog(): Promise<FetchLogEntry[]> {
             typeof s === 'object' &&
             typeof s.id === 'string' &&
             typeof s.status === 'string' &&
+            VALID_SOURCE_STATUS.has(s.status) &&
             (s.rows === null || typeof s.rows === 'number'),
         );
         if (validSources.length > 0 || parsed.sources.length === 0) {

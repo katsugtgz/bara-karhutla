@@ -45,6 +45,8 @@ export async function loadBacktestReport(baseUrl: string, signal?: AbortSignal):
   return fetchJson<BacktestReport>(`${baseUrl}data/backtest.json`, signal);
 }
 
+const VALID_SOURCE_STATUS = new Set<string>(['ok', 'empty', 'failed', 'stale']);
+
 export async function loadFetchLogLines(baseUrl: string, signal?: AbortSignal): Promise<MetodeLogLine[]> {
   const res = await fetch(`${baseUrl}data/fetch-log.jsonl`, { signal });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -60,6 +62,7 @@ export async function loadFetchLogLines(baseUrl: string, signal?: AbortSignal): 
             typeof s === 'object' &&
             typeof s.id === 'string' &&
             typeof s.status === 'string' &&
+            VALID_SOURCE_STATUS.has(s.status) &&
             (s.rows === null || typeof s.rows === 'number'),
         );
         if (validSources.length > 0 || parsed.sources.length === 0) {
