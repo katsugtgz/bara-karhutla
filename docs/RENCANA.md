@@ -12,7 +12,7 @@ Bagian ini adalah konteks utama. Baca dulu sebelum mengerjakan fase mana pun.
 - Aturan keras 1: setiap angka harus punya sumber, tahun, dan waktu pengambilan. Jika data tidak ada, katakan tidak tahu, jangan mengarang.
 - Aturan keras 2: hotspot satelit bukan kebakaran terkonfirmasi, dan bukan bukti siapa penyebabnya.
 - Aturan keras 3: skor risiko dihitung oleh kode yang bisa diuji. AI menjelaskan hasilnya, tidak menentukan sendiri.
-- Aturan keras 4: kode MATLAB milik Dr. Adilan Mahdiyasa hanya dipakai setelah ada izin dan lisensi jelas.
+- Aturan keras 4: model pihak ketiga hanya dipakai sesuai lisensi resminya dan atribusi penuh (`peatfr` berlisensi MIT telah diintegrasikan dengan kredit ke Dr. Adilan Widyawan Mahdiyasa, ITB dkk.; `MPeat` MATLAB/C berlisensi GPL-3.0 tidak disalin ke Bara).
 - Status data: angka kronologi 2007 sampai 2014 belum terisi, dan angka 2006 perlu dicek ke publikasi KLHK.
 - Urutan kerja: Fase 1 sampai 6 untuk sistem pemantauan, lalu Bagian Akurasi dan Ketahanan, lalu Bagian Scrollytelling 3D, lalu Sumber dan Langkah Pertama.
 - Format output yang diminta dari agen: ringkas, bertahap, dan setiap langkah diakhiri dengan cara memverifikasinya.
@@ -198,24 +198,31 @@ Catatan penting: angka antar sumber bisa berbeda karena metode hitungnya berbeda
 
 ## Daftar Sumber dan Status Verifikasi
 
-Diperiksa lewat pencarian web pada 4 November 2026. Yang berstatus belum diverifikasi hanya dibaca dari ringkasan hasil pencarian, bukan dari halaman penuh, jadi cek ulang sebelum dipakai di halaman publik.
+Diperiksa lewat pencarian web pada 4 November 2026 dan diperbarui lewat verifikasi API langsung pada 4 Desember 2026 (v1):
 
 | Sumber | Dipakai untuk | Status |
 | --- | --- | --- |
-| [SiPongi Kemenhut](https://sipongi.gakkum.kehutanan.go.id/indikasi-luas-kebakaran) | Perbandingan luas karhutla 2026 dengan 2019, 2023, dan 2025 | Belum diverifikasi, dari ringkasan pencarian |
-| [Datasatu](https://datasatu.com/lingkungan/2820839/rekor-karhutla-2015-lahan-indonesia-terbakar-hingga-jutaan-hektare) | Angka 2015: 2,61 juta ha, Rp220 triliun, 504.000 kasus ISPA | Belum diverifikasi, dari ringkasan pencarian |
-| [FGMI IAGI](https://fgmi.iagi.or.id/berita/berita-dunia-geosaintis/rekam-jejak-kebakaran-hutan-di-indonesia/) | Angka 2019: lebih dari 850 ribu ha, 42% gambut | Belum diverifikasi, dari ringkasan pencarian |
-| [Pantau Gambut](https://pantaugambut.id/pelajari/sejarah) | Badan Restorasi Gambut dan angka gambut 2019 | Belum diverifikasi, dari ringkasan pencarian |
-| [Inilah.com mengutip KLHK](https://www.inilah.com/adu-data-karhutla-prabowo-vs-jokowi-vs-sby) | Angka 2006: 3.881.992 ha | Belum diverifikasi, perlu dicek ke publikasi KLHK |
+| [SiPongi Kemenhut (API resmi)](https://sipongi.gakkum.kehutanan.go.id/indikasi-luas-kebakaran) | Luas indikatif karhutla tahunan 2015–Juli 2026 & pembanding provinsi di Pantau | **Terverifikasi** langsung dari API `opsroom.sipongidata.my.id` (`2015: 2.611.411,44 ha`, `2019: 1.649.258 ha`, `2023: 1.161.192,90 ha`, `Jan–Jul 2026: 202.010,96 ha`) |
+| [BMKG Prakiraan Publik](https://www.bmkg.go.id/) | Pembanding cuaca ibu kota 7 provinsi | **Terverifikasi & tersambung** via `api.bmkg.go.id` |
+| [PetaBencana.id](https://petabencana.id/) | Laporan warga api & kabut asap 7 hari terakhir | **Terverifikasi & tersambung** via `data.petabencana.id` |
+| [GFW Global Peatland Extent v20230315](https://data.globalforestwatch.org/) | Fraksi tutupan lahan gambut 7 provinsi (`regions.json`, `peat-cells.json`) | **Terverifikasi & dipakai** (CC BY 4.0) |
+| [Datasatu](https://datasatu.com/lingkungan/2820839/rekor-karhutla-2015-lahan-indonesia-terbakar-hingga-jutaan-hektare) | Perkiraan kerugian Rp220 triliun dan 504.000 kasus ISPA 2015 | Belum diverifikasi, dari ringkasan pencarian |
+| [Pantau Gambut](https://pantaugambut.id/pelajari/sejarah) | Badan Restorasi Gambut dan angka khusus gambut 2019 (`711.927 ha`) | Belum diverifikasi, dari ringkasan pencarian |
+| Ringkasan KLHK *Dua Dasawarsa Pemantauan Karhutla* | Angka luas terbakar 2006–2012 & 2014 (tahun 2013 dikosongkan) | Belum diverifikasi ke PDF primer penuh |
 | [Media Kompeten](https://www.mediakompeten.co.id/luas-kebakaran-hutan-indonesia) | Akumulasi 2015 sampai Oktober 2026: sekitar 8,35 juta ha | Belum diverifikasi, dari ringkasan pencarian |
 | [Kompaspedia](https://kompaspedia.kompas.id/baca/paparan-topik/jejak-kebakaran-hutan-dan-lahan-di-indonesia) | Konteks kebakaran 2023 | Belum diverifikasi, dari ringkasan pencarian |
 | [Zona Utara mengutip CELIOS](https://zonautara.com/2026/11/04/tagihan-karhutla-2026-hingga-rp565-triliun-dari-hutan-terbakar-sampai-biaya-berobat/) | Sekitar 1,92 juta ha terbakar sampai Oktober 2026 dan kerugian sampai Rp565 triliun | Belum diverifikasi, dari ringkasan pencarian |
+
+## Status Implementasi v1 (4 Desember 2026)
+
+- **Selesai (v1 + pasca-v1):** cakupan 7 provinsi rawan gambut (`kalteng`, `riau`, `sumsel`, `jambi`, `kalbar`, `kalsel`, `kaltim`), model risiko 6 sinyal + proyeksi cuaca-gambut `H+1..H+7` (`src/lib/forecast.ts`), matriks 7 provinsi & grafik tren `trend.jsonl`, integrasi algoritma PFVI (`src/lib/peatfr.ts`, adaptasi MIT dari [`mellygsln/peatfr`](https://github.com/mellygsln/peatfr) karya Dr. Adilan Widyawan Mahdiyasa, ITB dkk.) di Pantau, backtesting historis 2015/2019/2023 + konteks luas terbakar resmi SiPongi (`scripts/run-backtest.ts` → `/metode/`), pengimpor CSV stasiun/SIPALAGA (`src/lib/station.ts`), server MCP 8 tool (`bara_compute_peatfr_pfvi`, `bara_calibrate_station_csv`), pengirim peringatan Telegram/Webhook ber-cooldown (`scripts/notify-alerts.ts`), serta smoke test browser nyata (`scripts/e2e-smoke.ts` di CI). Kode simulator milenial `MPeat` (`GPL-3.0`) tidak disalin karena perbedaan lisensi dan cakupan waktu.
+- **Masih menunggu aksi/eksternal:** akses REST API publik langsung untuk stasiun tinggi muka air gambut (SIPALAGA/BRGM saat ini mengembalikan `502`/`403` tantangan anti-bot sehingga dibiarkan `"belum tersedia"` di live — gunakan unggahan CSV manual via MCP sampai API terbuka tersedia), verifikasi PDF primer KLHK 2006–2014, serta uji coba dan tinjauan metode lapangan bersama Dr. Adilan Mahdiyasa, peneliti gambut, BPBD, dan Manggala Agni (Fase 6).
 
 ## Pertanyaan Terbuka
 
 - Berapa luas karhutla per tahun untuk 2007 sampai 2014?
 - Berapa jumlah kejadian kebakaran besar dalam 20 tahun, dan apa definisinya?
-- Apa lisensi repo MATLAB Dr. Adilan Mahdiyasa, dan apakah beliau mengizinkan adaptasi?
+- Status lisensi terjawab: `mellygsln/peatfr` berlisensi **MIT** (terintegrasi di `src/lib/peatfr.ts` dengan atribusi ke Dr. Adilan Widyawan Mahdiyasa dkk.), sedangkan `multiform-UoN/MPeat` berlisensi **GPL-3.0** (simulasi gambut milenial, tidak disalin). Pertanyaan tersisa: adakah API publik stabil untuk tinggi muka air gambut lapangan agar `WTF` bisa aktif di Pantau live?
 - Apakah angka 1,92 juta ha dan 8,35 juta ha memakai metode hitung yang sama dengan angka tahunan SiPongi?
 
 ## Langkah Pertama Hari Ini

@@ -63,3 +63,17 @@ const IDN_FORMAT = new Intl.NumberFormat('id-ID');
 export function formatId(n: number): string {
   return IDN_FORMAT.format(n);
 }
+
+export const SKY_CLASS: Record<string, string> = {
+  rendah: 'sky-1',
+  sedang: 'sky-2',
+  tinggi: 'sky-3',
+  'sangat-tinggi': 'sky-4',
+};
+export const SKY_NUM: Record<string, number> = { rendah: 1, sedang: 2, tinggi: 3, 'sangat-tinggi': 4 };
+export const SKY_CLASS_WORD: Record<string, string> = {
+  rendah: 'rendah',
+  sedang: 'sedang',
+  tinggi: 'tinggi',
+  'sangat-tinggi': 'sangat tinggi',
+};

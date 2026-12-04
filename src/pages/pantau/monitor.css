@@ -77,13 +77,79 @@
   /* ---- map column ---- */
   .map-wrap {
     grid-area: map;
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+  }
+
+  .map-stage {
     position: relative;
+    flex: 1;
     min-block-size: 0;
   }
 
   .map-el {
     position: absolute;
     inset: 0;
+  }
+
+  .map-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.65rem;
+    padding: 0.45rem 12px;
+    background: var(--mist);
+    border-block-end: 1px solid var(--rule);
+  }
+
+  .toolbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .toolbar-sep {
+    inline-size: 1px;
+    block-size: 1.25rem;
+    border-inline-start: 1px solid var(--rule);
+  }
+
+  .toolbar-btn {
+    min-inline-size: 24px;
+    min-block-size: 32px;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.875rem;
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    cursor: pointer;
+  }
+
+  .toolbar-btn[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--mist);
+    border-color: var(--ink);
+    font-weight: 700;
+  }
+
+  @media (hover: hover) {
+    .toolbar-btn {
+      @media (prefers-reduced-motion: no-preference) {
+        transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+      }
+    }
+    .toolbar-btn:hover {
+      border-color: var(--ink);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .toolbar-btn[aria-pressed='true'] {
+      background: Highlight;
+      color: HighlightText;
+      border-color: ButtonText;
+    }
   }
 
   /* Ink, not ember: ember is only for hotspots and the focus ring. */
@@ -152,6 +218,17 @@
     opacity: 0.45;
   }
 
+  .swatch.peat-swatch {
+    background: color-mix(in oklab, var(--sedge) 45%, transparent);
+    border-color: var(--ink);
+  }
+
+  .swatch.report-swatch {
+    border-radius: 50%;
+    background: var(--mist);
+    border: 2.5px solid var(--ink);
+  }
+
   /* ---- lower panel ---- */
   .panel {
     grid-area: panel;
@@ -203,6 +280,87 @@
 
   .signal-row dd {
     text-align: end;
+  }
+
+  /* ---- 30-day daily rainfall sparkline ---- */
+  .rain-spark {
+    padding-block: 0.5rem 0.65rem;
+    border-block-end: 1px solid var(--rule);
+  }
+
+  .rain-spark svg {
+    inline-size: 100%;
+    block-size: auto;
+  }
+
+  .rain-spark-rule {
+    stroke: var(--tea);
+    stroke-width: 0.75;
+    stroke-dasharray: 2 2;
+    opacity: 0.6;
+  }
+
+  .rain-bar-wet {
+    fill: var(--sedge);
+  }
+
+  .rain-bar-dry {
+    fill: var(--tea);
+    opacity: 0.35;
+  }
+
+  .rain-spark-cap {
+    margin-block-start: 0.25rem;
+    font-size: 0.75rem;
+    color: var(--tea);
+  }
+
+  /* ---- share digest + feeds ---- */
+  .share-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    margin-block-start: 0.5rem;
+  }
+
+  .share-btn {
+    min-inline-size: 24px;
+    min-block-size: 36px;
+    padding: 0.4rem 0.85rem;
+    border: 1px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .copy-status {
+    font-size: 0.875rem;
+    opacity: 0;
+    color: var(--sedge);
+  }
+
+  .copy-status[data-state='ok'] {
+    opacity: 1;
+  }
+
+  .copy-status[data-state='failed'] {
+    opacity: 1;
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .copy-status {
+      transition: opacity 0.15s;
+    }
+  }
+
+  .share-links {
+    margin-block-start: 0.45rem;
+    font-size: 0.875rem;
+    color: var(--tea);
   }
 
   .topcell-list {
@@ -277,6 +435,109 @@
     color: var(--tea);
   }
 
+  .credit {
+    margin-block-start: 0.65rem;
+    font-size: 0.875rem;
+    color: var(--tea);
+  }
+
+  /* ---- 7-province comparison matrix & 7-day forecast table ---- */
+  .matrix-list {
+    list-style: none;
+    padding: 0;
+  }
+
+  .matrix-btn {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 0.55rem;
+    min-block-size: 44px;
+    inline-size: 100%;
+    text-align: start;
+    background: none;
+    border: 0;
+    border-block-end: 1px solid var(--rule);
+    border-radius: 0;
+    padding: 0.45rem 0;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .matrix-main {
+    display: grid;
+    gap: 0.1rem;
+  }
+
+  .matrix-name {
+    font-weight: 700;
+  }
+
+  .matrix-meta {
+    font-size: 0.75rem;
+    color: var(--tea);
+  }
+
+  .matrix-score {
+    text-align: end;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+
+  .matrix-btn:hover .matrix-name,
+  .matrix-btn[aria-current='true'] .matrix-name {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .panel-table-scroll {
+    overflow-x: auto;
+    margin-block-start: 0.4rem;
+  }
+
+  .fc-table {
+    border-collapse: collapse;
+    inline-size: 100%;
+    min-inline-size: 21rem;
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fc-table th,
+  .fc-table td {
+    border-block-end: 1px solid var(--rule);
+    padding: 0.35rem 0.35rem 0.35rem 0;
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  .fc-table thead th {
+    color: var(--tea);
+    font-weight: 700;
+  }
+
+  .fc-table caption {
+    text-align: start;
+    font-size: 0.75rem;
+    color: var(--tea);
+    padding-block-end: 0.25rem;
+  }
+
+  .trend-score-line {
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
+  .trend-pfvi-line {
+    stroke: var(--sedge);
+    stroke-width: 1.75;
+    stroke-dasharray: 3 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+
   /* ---- live data failed to load: a full no-data sky with a way forward ---- */
   .load-error .hero {
     --sky-ink: var(--peat); /* sky-0 stays light in dark mode */
@@ -344,9 +605,11 @@
     color: var(--ink);
   }
 
-  /* Touch screens: 40-44 px targets for the region switch and map controls. */
+  /* Touch screens: 40-44 px targets for the region switch, toolbar, share, and map controls. */
   @media (pointer: coarse) {
-    .region-select {
+    .region-select,
+    .toolbar-btn,
+    .share-btn {
       min-block-size: 44px;
     }
 
@@ -372,8 +635,12 @@
     }
 
     .map-wrap {
-      block-size: 62svh;
+      block-size: auto;
       border-block: 1px solid var(--rule);
+    }
+
+    .map-stage {
+      block-size: 62svh;
     }
 
     /* Bottom-left collided with the attribution, which MapLibre shows

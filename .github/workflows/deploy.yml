@@ -32,6 +32,14 @@ jobs:
         env:
           # Hardcoded deploy URL: this site lives at katsugtgz.github.io/bara-karhutla.
           PREVIOUS_LIVE_URL: https://katsugtgz.github.io/bara-karhutla/data/live.json
+          PREVIOUS_TREND_URL: https://katsugtgz.github.io/bara-karhutla/data/trend.jsonl
+      - run: node scripts/notify-alerts.ts
+        env:
+          PREVIOUS_ALERT_STATE_URL: https://katsugtgz.github.io/bara-karhutla/data/alert-state.json
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+          ALERT_WEBHOOK_SECRET: ${{ secrets.ALERT_WEBHOOK_SECRET }}
       - run: npm test
       - run: npx -y react-doctor@latest --yes --no-telemetry --blocking error
       - run: BASE_PATH=/bara-karhutla/ npm run build

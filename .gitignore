@@ -5,3 +5,7 @@ dist
 .cache/
 public/data/fetch-log.jsonl
 public/data/live.json
+public/data/digest.json
+public/data/alerts.xml
+public/data/trend.jsonl
+public/data/alert-state.json
